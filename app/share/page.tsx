@@ -1,6 +1,6 @@
 "use client";
 
-import { Suspense, useEffect, useRef, useState } from "react";
+import { Suspense, useEffect, useRef } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { capture } from "@/app/actions";
 
@@ -8,7 +8,6 @@ function ShareHandler() {
   const params = useSearchParams();
   const router = useRouter();
   const fired = useRef(false);
-  const [status, setStatus] = useState<"saving" | "empty">("saving");
 
   useEffect(() => {
     if (fired.current) return;
@@ -23,7 +22,7 @@ function ShareHandler() {
     const shared = url || urlInText || [title, text].filter(Boolean).join("\n");
 
     if (!shared) {
-      setStatus("empty");
+      router.replace("/");
       return;
     }
 
@@ -36,7 +35,7 @@ function ShareHandler() {
   return (
     <div className="flex flex-1 flex-col items-center justify-center gap-3 text-sm text-neutral-500">
       <p className="text-4xl">🧠</p>
-      <p>{status === "saving" ? "Saving to your brain…" : "Nothing to save."}</p>
+      <p>Saving to your brain…</p>
     </div>
   );
 }
