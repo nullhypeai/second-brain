@@ -13,6 +13,79 @@ const linkEnrichment = z.object({
     .describe("Short lowercase topic tags, e.g. 'ai', 'productivity'"),
 });
 
+const YOUTUBE_PATTERN =
+  /(?:youtube\.com\/(?:watch\?[^#]*v=|shorts\/|live\/)|youtu\.be\/)([\w-]{11})/;
+
+type CaptionTrack = { baseUrl: string; languageCode?: string; kind?: string };
+
+function decodeEntities(text: string) {
+  return text
+    .replace(/&amp;/g, "&")
+    .replace(/&lt;/g, "<")
+    .replace(/&gt;/g, ">")
+    .replace(/&quot;/g, '"')
+    .replace(/&#39;/g, "'");
+}
+
+// Pull the video title + caption transcript via YouTube's InnerTube player API
+// (Android client — its caption URLs don't require a proof-of-origin token,
+// unlike the web watch page's). No API key needed. Throws when unavailable so
+// the caller can fall back to normal page enrichment.
+async function fetchYouTubeTranscript(videoId: string) {
+  const res = await fetch("https://www.youtube.com/youtubei/v1/player", {
+    method: "POST",
+    headers: {
+      "content-type": "application/json",
+      "user-agent":
+        "com.google.android.youtube/20.10.38 (Linux; U; Android 11) gzip",
+    },
+    body: JSON.stringify({
+      context: {
+        client: {
+          clientName: "ANDROID",
+          clientVersion: "20.10.38",
+          androidSdkVersion: 30,
+          hl: "en",
+        },
+      },
+      videoId,
+    }),
+    signal: AbortSignal.timeout(10_000),
+  });
+  if (!res.ok) throw new Error(`player API failed: ${res.status}`);
+  const data = (await res.json()) as {
+    videoDetails?: { title?: string };
+    captions?: {
+      playerCaptionsTracklistRenderer?: { captionTracks?: CaptionTrack[] };
+    };
+  };
+
+  const title = data.videoDetails?.title;
+  const tracks =
+    data.captions?.playerCaptionsTracklistRenderer?.captionTracks ?? [];
+  const track =
+    tracks.find((t) => t.languageCode?.startsWith("en") && t.kind !== "asr") ??
+    tracks.find((t) => t.languageCode?.startsWith("en")) ??
+    tracks[0];
+  if (!track?.baseUrl) throw new Error("no caption tracks");
+
+  const ttRes = await fetch(track.baseUrl, {
+    signal: AbortSignal.timeout(10_000),
+  });
+  if (!ttRes.ok) throw new Error(`caption fetch failed: ${ttRes.status}`);
+  const xml = await ttRes.text();
+
+  // srv3 format: <p t="..." d="...">text, possibly with nested <s> segments</p>
+  const transcript = [...xml.matchAll(/<p[^>]*>([\s\S]*?)<\/p>/g)]
+    .map((m) => decodeEntities(m[1].replace(/<[^>]+>/g, "")))
+    .join(" ")
+    .replace(/\s+/g, " ")
+    .trim();
+  if (!transcript) throw new Error("empty transcript");
+
+  return { title, transcript };
+}
+
 export async function fetchPage(url: string) {
   const res = await fetch(url, {
     headers: { "user-agent": "Mozilla/5.0 (compatible; SecondBrain/1.0)" },
@@ -41,12 +114,28 @@ export async function enrichLink(url: string): Promise<{
 }> {
   let pageTitle: string | undefined;
   let pageText = "";
-  try {
-    const page = await fetchPage(url);
-    pageTitle = page.title;
-    pageText = page.text;
-  } catch (error) {
-    console.error("page fetch failed", error);
+  let isTranscript = false;
+
+  const videoId = YOUTUBE_PATTERN.exec(url)?.[1];
+  if (videoId) {
+    try {
+      const video = await fetchYouTubeTranscript(videoId);
+      pageTitle = video.title;
+      pageText = video.transcript;
+      isTranscript = true;
+    } catch (error) {
+      console.error("youtube transcript failed, falling back to page", error);
+    }
+  }
+
+  if (!pageText) {
+    try {
+      const page = await fetchPage(url);
+      pageTitle = page.title;
+      pageText = page.text;
+    } catch (error) {
+      console.error("page fetch failed", error);
+    }
   }
 
   const fallbackTitle = pageTitle || url.replace(/^https?:\/\//, "");
@@ -63,7 +152,9 @@ export async function enrichLink(url: string): Promise<{
     const { object } = await generateObject({
       model: ENRICH_MODEL,
       schema: linkEnrichment,
-      prompt: `Summarize this saved web page for a personal knowledge base.\n\nURL: ${url}\nPage title: ${pageTitle ?? "unknown"}\n\nPage text:\n${pageText.slice(0, 12_000)}`,
+      prompt: isTranscript
+        ? `Summarize this video for a personal knowledge base, based on its transcript. Capture the key ideas and takeaways, not the phrasing.\n\nURL: ${url}\nVideo title: ${pageTitle ?? "unknown"}\n\nTranscript:\n${pageText.slice(0, 16_000)}`
+        : `Summarize this saved web page for a personal knowledge base.\n\nURL: ${url}\nPage title: ${pageTitle ?? "unknown"}\n\nPage text:\n${pageText.slice(0, 12_000)}`,
     });
     return { ...object, content: pageText };
   } catch (error) {
