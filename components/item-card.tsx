@@ -42,7 +42,7 @@ export function ItemCard({ item }: { item: Item }) {
               {item.type}
             </span>
             <time className="text-xs text-neutral-400">
-              {new Date(item.createdAt).toLocaleDateString(undefined, {
+              {new Date(item.createdAt).toLocaleDateString("en-US", {
                 month: "short",
                 day: "numeric",
               })}

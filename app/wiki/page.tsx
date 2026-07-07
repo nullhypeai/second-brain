@@ -68,7 +68,7 @@ export default async function WikiPage() {
                 </span>
                 <time className="text-xs text-neutral-400">
                   updated{" "}
-                  {new Date(page.updatedAt).toLocaleDateString(undefined, {
+                  {new Date(page.updatedAt).toLocaleDateString("en-US", {
                     month: "short",
                     day: "numeric",
                   })}

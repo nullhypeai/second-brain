@@ -31,7 +31,7 @@ export default async function WikiDetailPage({
       <h1 className="mt-2 text-xl font-semibold">{page.title}</h1>
       <p className="mt-1 text-xs text-neutral-400">
         {page.kind} · updated{" "}
-        {new Date(page.updatedAt).toLocaleDateString(undefined, {
+        {new Date(page.updatedAt).toLocaleDateString("en-US", {
           month: "long",
           day: "numeric",
           year: "numeric",
