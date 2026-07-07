@@ -1,36 +1,44 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# 🧠 Second Brain
 
-## Getting Started
+A personal knowledge base with AI-native recall. Capture notes, links, documents, and tasks; everything is embedded on save so you can search semantically and chat with what you've saved.
 
-First, run the development server:
+## Stack
+
+- **Next.js 16** (App Router) + TypeScript + Tailwind CSS 4
+- **Neon Postgres + pgvector** via Drizzle ORM — one database for items and embeddings
+- **AI SDK v7** through the **Vercel AI Gateway** — `openai/text-embedding-3-small` for embeddings, `anthropic/claude-haiku-4.5` for link summaries/tags, `anthropic/claude-sonnet-5` for chat
+- **Vercel Blob** for document storage
+
+## How it works
+
+- **Capture** (`/`): one box for everything. Plain text → note, `https://…` → link (page is fetched, summarized, and auto-tagged), toggle → task, attach → document (uploaded to Blob; text files are indexed).
+- **Search**: every item is embedded on save; the search bar does cosine-similarity search over pgvector (keyword fallback when AI is unconfigured).
+- **Ask** (`/chat`): RAG chat — your question is embedded, the top matching wiki pages and items are retrieved and handed to Claude as context, answers cite your saved items.
+- **Wiki** (`/wiki`): the synthesis layer (after Karpathy's [LLM-wiki pattern](https://gist.github.com/karpathy/442a6bf555914893e9891c11519de94f)). Items are immutable raw sources; the brain maintains compounding topic pages on top — each capture is folded into a related page (or spawns a new one) in the background. A weekly cron (`/api/cron/digest`, Mondays 03:00 UTC) reviews the week's items, finds connections to the older archive, and files a digest page back into the brain. Requires `CRON_SECRET` in production; you can also trigger it from the Wiki page.
+- **Auth**: password gate via `proxy.ts` + `APP_PASSWORD`. Auth is off when `APP_PASSWORD` is unset (local dev) and on when it's set (production).
+
+## Setup
+
+1. **Database** — create a Neon Postgres database ([Vercel Marketplace → Neon](https://vercel.com/marketplace/neon) or [neon.tech](https://neon.tech)).
+2. **Env** — `cp .env.example .env.local` and fill in:
+   - `DATABASE_URL` — Neon connection string
+   - `AI_GATEWAY_API_KEY` — from [AI Gateway](https://vercel.com/docs/ai-gateway) (app works without it, minus AI features)
+   - `BLOB_READ_WRITE_TOKEN` — from Vercel → Storage → Blob (only needed for file uploads)
+3. **Migrate** — `npm run db:migrate` (enables pgvector and creates the schema)
+4. **Run** — `npm run dev` → http://localhost:3000
+
+## Deploy
 
 ```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+vercel
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Production env vars: `DATABASE_URL`, `AI_GATEWAY_API_KEY`, `BLOB_READ_WRITE_TOKEN`, `APP_PASSWORD` (login password), and `CRON_SECRET` (any random string; Vercel sends it as a Bearer token when invoking the digest cron).
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+## Roadmap ideas
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
-
-## Learn More
-
-To learn more about Next.js, take a look at the following resources:
-
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
-
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
-
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+- PDF text extraction for uploaded documents
+- Chat answers that file themselves back as wiki notes (the missing half of the Karpathy loop)
+- Wiki lint pass: periodic check for stale/contradictory/orphaned pages
+- Backlinks / related-items surfacing on each item
+- Browser extension or iOS shortcut for one-tap capture
