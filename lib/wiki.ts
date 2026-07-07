@@ -1,4 +1,4 @@
-import { and, cosineDistance, desc, eq, gte, isNotNull, lt, sql } from "drizzle-orm";
+import { and, asc, cosineDistance, desc, eq, gte, inArray, isNotNull, lt, sql } from "drizzle-orm";
 import { generateObject, generateText } from "ai";
 import { z } from "zod";
 import { db } from "@/lib/db";
@@ -123,6 +123,86 @@ Wiki page style: start with a one-paragraph overview, then short sections or bul
   } catch (error) {
     console.error("wiki update failed", error);
   }
+}
+
+const lintDecision = z.object({
+  action: z
+    .enum(["keep", "revise", "delete"])
+    .describe(
+      "keep the page as-is, revise it (stale/contradictory/bloated), or delete it (orphaned or no durable value)",
+    ),
+  content: z
+    .string()
+    .nullable()
+    .describe("full revised markdown (only for action=revise)"),
+  reason: z.string().describe("one sentence explaining the decision"),
+});
+
+// Karpathy's "lint" operation: periodically health-check wiki pages against their sources.
+export async function lintWiki(limit = 5): Promise<string[]> {
+  if (!aiAvailable()) return [];
+  const candidates = await db
+    .select()
+    .from(pages)
+    .where(eq(pages.kind, "topic"))
+    .orderBy(asc(pages.lintedAt))
+    .limit(limit);
+
+  const log: string[] = [];
+  for (const page of candidates) {
+    try {
+      const sources = page.sourceIds.length
+        ? await db
+            .select()
+            .from(items)
+            .where(inArray(items.id, page.sourceIds))
+        : [];
+      const orphaned = sources.length === 0 && page.sourceIds.length > 0;
+
+      const { object } = await generateObject({
+        model: ENRICH_MODEL,
+        schema: lintDecision,
+        prompt: `You are linting one page of a personal knowledge wiki. Check it against its current source items for staleness, contradictions, bloat, and orphanhood.
+
+Page "${page.title}" (last updated ${page.updatedAt.toISOString().slice(0, 10)}):
+${page.content}
+
+Current source items (${sources.length}):
+${sources.length ? sources.map((s) => itemDigestText(s, 400)).join("\n---\n") : "(none — all source items were deleted)"}
+${orphaned ? "\nNOTE: every source item behind this page has been deleted." : ""}
+
+Decide: "keep" if healthy; "revise" if it contradicts its sources, repeats itself, or exceeds ~600 words (return the full cleaned-up markdown); "delete" only if its sources are gone or it holds no durable knowledge.`,
+      });
+
+      if (object.action === "revise" && object.content) {
+        const embedding = await embedText(
+          embeddingInput([page.title, object.content]),
+        );
+        await db
+          .update(pages)
+          .set({
+            content: object.content,
+            embedding,
+            updatedAt: new Date(),
+            lintedAt: new Date(),
+          })
+          .where(eq(pages.id, page.id));
+        log.push(`revised "${page.title}": ${object.reason}`);
+      } else if (object.action === "delete") {
+        await db.delete(pages).where(eq(pages.id, page.id));
+        log.push(`deleted "${page.title}": ${object.reason}`);
+      } else {
+        await db
+          .update(pages)
+          .set({ lintedAt: new Date() })
+          .where(eq(pages.id, page.id));
+        log.push(`kept "${page.title}"`);
+      }
+    } catch (error) {
+      console.error(`lint failed for ${page.slug}`, error);
+    }
+  }
+  return log;
 }
 
 // Weekly synthesis: review recent items, surface themes and connections, file a digest page.

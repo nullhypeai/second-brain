@@ -1,6 +1,6 @@
-import { generateWeeklyDigest } from "@/lib/wiki";
+import { generateWeeklyDigest, lintWiki } from "@/lib/wiki";
 
-export const maxDuration = 120;
+export const maxDuration = 300;
 
 // Invoked by Vercel Cron (see vercel.json). The proxy exempts /api/cron/*;
 // this route authenticates itself via CRON_SECRET instead.
@@ -10,5 +10,6 @@ export async function GET(req: Request) {
     return new Response("Unauthorized", { status: 401 });
   }
   const page = await generateWeeklyDigest();
-  return Response.json({ ok: true, digest: page?.slug ?? null });
+  const lint = await lintWiki(5);
+  return Response.json({ ok: true, digest: page?.slug ?? null, lint });
 }

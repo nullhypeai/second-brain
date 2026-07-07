@@ -16,6 +16,11 @@ const geistMono = Geist_Mono({
 export const metadata: Metadata = {
   title: "Second Brain",
   description: "Personal knowledge base with semantic search and AI recall",
+  manifest: "/manifest.webmanifest",
+};
+
+export const viewport = {
+  themeColor: "#171717",
 };
 
 export default function RootLayout({

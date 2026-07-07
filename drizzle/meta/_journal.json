@@ -15,6 +15,13 @@
       "when": 1783438268539,
       "tag": "0001_eager_cerise",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1783439637241,
+      "tag": "0002_low_maria_hill",
+      "breakpoints": true
     }
   ]
 }

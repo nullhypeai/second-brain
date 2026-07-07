@@ -1,0 +1,1 @@
+ALTER TABLE "pages" ADD COLUMN "linted_at" timestamp with time zone DEFAULT now() NOT NULL;

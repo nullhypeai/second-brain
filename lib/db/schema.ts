@@ -62,6 +62,9 @@ export const pages = pgTable(
     content: text("content").notNull(),
     sourceIds: uuid("source_ids").array().notNull().default(sql`'{}'::uuid[]`),
     embedding: vector("embedding", { dimensions: 1536 }),
+    lintedAt: timestamp("linted_at", { withTimezone: true })
+      .notNull()
+      .defaultNow(),
     createdAt: timestamp("created_at", { withTimezone: true })
       .notNull()
       .defaultNow(),

@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { desc } from "drizzle-orm";
-import { runDigest } from "@/app/actions";
+import { runDigest, runLint } from "@/app/actions";
 import { db } from "@/lib/db";
 import { pages } from "@/lib/db/schema";
 
@@ -23,14 +23,24 @@ export default async function WikiPage() {
             save.
           </p>
         </div>
-        <form action={runDigest}>
-          <button
-            type="submit"
-            className="rounded-full border border-neutral-200 px-4 py-1.5 text-xs text-neutral-600 hover:bg-neutral-100 dark:border-neutral-800 dark:text-neutral-300 dark:hover:bg-neutral-800"
-          >
-            Generate digest now
-          </button>
-        </form>
+        <div className="flex gap-2">
+          <form action={runLint}>
+            <button
+              type="submit"
+              className="rounded-full border border-neutral-200 px-4 py-1.5 text-xs text-neutral-600 hover:bg-neutral-100 dark:border-neutral-800 dark:text-neutral-300 dark:hover:bg-neutral-800"
+            >
+              Lint pages
+            </button>
+          </form>
+          <form action={runDigest}>
+            <button
+              type="submit"
+              className="rounded-full border border-neutral-200 px-4 py-1.5 text-xs text-neutral-600 hover:bg-neutral-100 dark:border-neutral-800 dark:text-neutral-300 dark:hover:bg-neutral-800"
+            >
+              Generate digest now
+            </button>
+          </form>
+        </div>
       </div>
 
       <div className="mt-6 flex flex-col gap-3">

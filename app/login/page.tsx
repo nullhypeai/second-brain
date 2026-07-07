@@ -3,15 +3,16 @@ import { login } from "./actions";
 export default async function LoginPage({
   searchParams,
 }: {
-  searchParams: Promise<{ error?: string }>;
+  searchParams: Promise<{ error?: string; next?: string }>;
 }) {
-  const { error } = await searchParams;
+  const { error, next } = await searchParams;
 
   return (
     <div className="mx-auto flex w-full max-w-sm flex-1 flex-col items-center justify-center px-4">
       <p className="text-4xl">🧠</p>
       <h1 className="mt-3 text-lg font-semibold">Second Brain</h1>
       <form action={login} className="mt-6 flex w-full flex-col gap-3">
+        <input type="hidden" name="next" value={next ?? "/"} />
         <input
           type="password"
           name="password"

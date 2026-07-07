@@ -16,9 +16,14 @@ export async function proxy(request: NextRequest) {
   if (pathname.startsWith("/api/")) {
     return new NextResponse("Unauthorized", { status: 401 });
   }
-  return NextResponse.redirect(new URL("/login", request.url));
+  // Preserve the destination (e.g. an Android share) across the login roundtrip.
+  const loginUrl = new URL("/login", request.url);
+  loginUrl.searchParams.set("next", pathname + request.nextUrl.search);
+  return NextResponse.redirect(loginUrl);
 }
 
 export const config = {
-  matcher: ["/((?!_next/static|_next/image|favicon.ico|.*\\.svg$).*)"],
+  matcher: [
+    "/((?!_next/static|_next/image|favicon.ico|.*\\.(?:svg|png|webmanifest)$).*)",
+  ],
 };

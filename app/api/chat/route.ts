@@ -1,12 +1,70 @@
+import { after } from "next/server";
 import {
   convertToModelMessages,
   createUIMessageStreamResponse,
+  generateObject,
   streamText,
   toUIMessageStream,
   type UIMessage,
 } from "ai";
-import { CHAT_MODEL } from "@/lib/ai/models";
+import { z } from "zod";
+import { db } from "@/lib/db";
+import { items } from "@/lib/db/schema";
+import { embeddingInput, embedText } from "@/lib/ai/embedding";
+import { CHAT_MODEL, ENRICH_MODEL } from "@/lib/ai/models";
 import { searchItems, searchPages } from "@/lib/search";
+import { updateWikiForItem } from "@/lib/wiki";
+
+const fileBackDecision = z.object({
+  save: z
+    .boolean()
+    .describe(
+      "true only if the answer synthesized something new across sources — a connection, conclusion, or overview not already written down",
+    ),
+  title: z.string().nullable().describe("short note title (only when save=true)"),
+  content: z
+    .string()
+    .nullable()
+    .describe(
+      "the insight distilled as a standalone markdown note, not a Q&A transcript (only when save=true)",
+    ),
+});
+
+// The other half of the Karpathy loop: good answers get filed back into the brain.
+async function fileAnswerBack(question: string, answer: string) {
+  try {
+    if (answer.length < 400) return;
+    const { object } = await generateObject({
+      model: ENRICH_MODEL,
+      schema: fileBackDecision,
+      prompt: `A personal knowledge assistant just answered a question using the user's saved items. Decide whether the answer is worth filing back into the knowledge base as a note.
+
+Save ONLY if the answer produced durable synthesis: a connection between items, a conclusion drawn across sources, or a distilled overview. Do NOT save simple lookups, restatements of a single item, or answers that mostly came from general knowledge.
+
+Question: ${question.slice(0, 500)}
+
+Answer:
+${answer.slice(0, 4000)}`,
+    });
+    if (!object.save || !object.title || !object.content) return;
+    const embedding = await embedText(
+      embeddingInput([object.title, object.content]),
+    );
+    const [row] = await db
+      .insert(items)
+      .values({
+        type: "note",
+        title: object.title,
+        content: object.content,
+        tags: ["from-chat"],
+        embedding,
+      })
+      .returning({ id: items.id });
+    await updateWikiForItem(row.id);
+  } catch (error) {
+    console.error("file-back failed", error);
+  }
+}
 
 export const maxDuration = 60;
 
@@ -51,6 +109,11 @@ ${wikiContext || "No relevant wiki pages."}
 ${context || "No relevant saved items were found for this question."}
 </saved-items>`,
     messages: await convertToModelMessages(messages),
+  });
+
+  after(async () => {
+    const answer = await result.text;
+    await fileAnswerBack(query, answer);
   });
 
   return createUIMessageStreamResponse({

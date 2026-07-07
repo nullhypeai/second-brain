@@ -16,6 +16,9 @@ A personal knowledge base with AI-native recall. Capture notes, links, documents
 - **Ask** (`/chat`): RAG chat — your question is embedded, the top matching wiki pages and items are retrieved and handed to Claude as context, answers cite your saved items.
 - **Wiki** (`/wiki`): the synthesis layer (after Karpathy's [LLM-wiki pattern](https://gist.github.com/karpathy/442a6bf555914893e9891c11519de94f)). Items are immutable raw sources; the brain maintains compounding topic pages on top — each capture is folded into a related page (or spawns a new one) in the background. A weekly cron (`/api/cron/digest`, Mondays 03:00 UTC) reviews the week's items, finds connections to the older archive, and files a digest page back into the brain. Requires `CRON_SECRET` in production; you can also trigger it from the Wiki page.
 - **Auth**: password gate via `proxy.ts` + `APP_PASSWORD`. Auth is off when `APP_PASSWORD` is unset (local dev) and on when it's set (production).
+- **File-back**: chat answers that synthesize something new across sources are automatically filed back as `from-chat` notes and folded into the wiki (the second half of the Karpathy loop).
+- **Lint**: a health-check pass over wiki pages (stale/contradictory/bloated → revised, orphaned → deleted). Runs with the weekly cron and on demand from the Wiki page.
+- **Android capture**: the app is an installable PWA with a share target — install from Chrome (⋮ → Add to Home screen), then share any link or text from any app → Second Brain to capture it one-tap.
 
 ## Setup
 
@@ -38,7 +41,5 @@ Production env vars: `DATABASE_URL`, `AI_GATEWAY_API_KEY`, `BLOB_READ_WRITE_TOKE
 ## Roadmap ideas
 
 - PDF text extraction for uploaded documents
-- Chat answers that file themselves back as wiki notes (the missing half of the Karpathy loop)
-- Wiki lint pass: periodic check for stale/contradictory/orphaned pages
 - Backlinks / related-items surfacing on each item
-- Browser extension or iOS shortcut for one-tap capture
+- Browser extension for desktop one-tap capture

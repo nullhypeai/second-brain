@@ -7,7 +7,7 @@ import { db } from "@/lib/db";
 import { items } from "@/lib/db/schema";
 import { embeddingInput, embedText } from "@/lib/ai/embedding";
 import { enrichLink } from "@/lib/ai/enrich";
-import { generateWeeklyDigest, updateWikiForItem } from "@/lib/wiki";
+import { generateWeeklyDigest, lintWiki, updateWikiForItem } from "@/lib/wiki";
 
 const URL_PATTERN = /^https?:\/\/\S+$/i;
 
@@ -72,5 +72,10 @@ export async function deleteItem(id: string) {
 
 export async function runDigest() {
   await generateWeeklyDigest();
+  revalidatePath("/wiki");
+}
+
+export async function runLint() {
+  await lintWiki(5);
   revalidatePath("/wiki");
 }
