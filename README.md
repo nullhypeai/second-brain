@@ -22,6 +22,7 @@ A personal knowledge base with AI-native recall. Capture notes, links, documents
 - **File-back**: chat answers that synthesize something new across sources are automatically filed back as `from-chat` notes and folded into the wiki (the second half of the Karpathy loop).
 - **Lint**: a health-check pass over wiki pages (stale/contradictory/bloated → revised, orphaned → deleted). Runs with the weekly cron and on demand from the Wiki page.
 - **Android capture**: the app is an installable PWA with a share target — install from Chrome (⋮ → Add to Home screen), then share any link or text from any app → Second Brain to capture it one-tap.
+- **MCP server** (`/api/mcp`): the brain is usable from any AI conversation. Three tools — `search_brain` (semantic search over items + wiki), `ask_brain` (RAG answer with the same file-back loop as chat), `save_to_brain` (full capture pipeline: URL enrichment, embedding, wiki fold). Secured by `MCP_TOKEN` bearer auth (falls open only when the whole app is unauthenticated locally). Connect from Claude Code: `claude mcp add --transport http second-brain https://<your-app>/api/mcp --header "Authorization: Bearer <MCP_TOKEN>"`; from claude.ai: Settings → Connectors → Add custom connector → `https://<your-app>/api/mcp?token=<MCP_TOKEN>` (query-param fallback for clients that can't send headers).
 
 ## Setup
 
@@ -39,11 +40,10 @@ A personal knowledge base with AI-native recall. Capture notes, links, documents
 vercel
 ```
 
-Production env vars: `DATABASE_URL`, `AI_GATEWAY_API_KEY`, `BLOB_READ_WRITE_TOKEN`, `APP_PASSWORD` (login password), and `CRON_SECRET` (any random string; Vercel sends it as a Bearer token when invoking the digest cron).
+Production env vars: `DATABASE_URL`, `AI_GATEWAY_API_KEY`, `BLOB_READ_WRITE_TOKEN`, `APP_PASSWORD` (login password), `CRON_SECRET` (any random string; Vercel sends it as a Bearer token when invoking the digest cron), and `MCP_TOKEN` (any random string; bearer token for the MCP endpoint).
 
 ## Roadmap ideas
 
-- **MCP server** (`/api/mcp`, next up): `search_brain` / `ask_brain` / `save_to_brain` tools, token-secured, so claude.ai (custom connector) and Claude Code can use the brain from any conversation
 - PDF text extraction for uploaded documents
 - Video-file understanding via Gemini through the AI Gateway (when video files become a real input; YouTube is covered by transcripts)
 - Backlinks / related-items surfacing on each item

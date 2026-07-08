@@ -19,18 +19,19 @@ Personal knowledge base with AI-native recall (Karpathy LLM-wiki pattern). Live 
 
 - **Capture** ([app/actions.ts](app/actions.ts)): plain text → note/task; URL → link enriched by [lib/ai/enrich.ts](lib/ai/enrich.ts). YouTube URLs: transcript via InnerTube `ANDROID` client (the watch page's timedtext URLs return empty bodies without a proof-of-origin token; srv3 XML `<p>` parsing). Content >18k chars is map-reduced (14k-char chunks, ≤12, parallel Haiku, then synthesis). Everything embedded on save; `after()` folds each item into the wiki (`updateWikiForItem` in [lib/wiki.ts](lib/wiki.ts): update/create/skip topic pages).
 - **Upload** ([app/api/upload/route.ts](app/api/upload/route.ts)): Blob + text-file extraction; images ≤4.5MB → Haiku vision (`enrichImage`): description → summary, OCR → content.
-- **Chat** ([app/api/chat/route.ts](app/api/chat/route.ts)): RAG over top items + wiki pages; after streaming, a Haiku judge files genuine synthesis back as a `from-chat` note (Karpathy loop).
+- **Chat** ([app/api/chat/route.ts](app/api/chat/route.ts)): RAG over top items + wiki pages; after streaming, a Haiku judge files genuine synthesis back as a `from-chat` note (Karpathy loop). Retrieval/prompt/file-back live in [lib/brain.ts](lib/brain.ts); the capture pipeline in [lib/capture.ts](lib/capture.ts) — both shared with MCP.
+- **MCP server** ([app/api/[transport]/route.ts](app/api/[transport]/route.ts), endpoint `/api/mcp`): `mcp-handler` (streamable HTTP only; SSE disabled — needs Redis) exposing `search_brain` / `ask_brain` / `save_to_brain`. Auth: `Authorization: Bearer $MCP_TOKEN` (or `?token=` fallback for header-less clients like claude.ai custom connectors); with `MCP_TOKEN` unset the endpoint is open only when `APP_PASSWORD` is also unset (local dev). `/api/mcp` is exempt in `proxy.ts`. Connect: `claude mcp add --transport http second-brain https://<app>/api/mcp --header "Authorization: Bearer <token>"`.
 - **Cron** Mondays 03:00 UTC → `/api/cron/digest` (Bearer `CRON_SECRET`; the path is exempt from the auth proxy): weekly digest page + `lintWiki(5)` (revise stale / delete orphaned pages).
 - **Android capture**: installable PWA with a share target → `/share` auto-captures shared text/URLs.
 
 ## Conventions & gotchas
 
-- Env in `.env.local`: `DATABASE_URL`, `AI_GATEWAY_API_KEY`, `BLOB_READ_WRITE_TOKEN` (`APP_PASSWORD`, `CRON_SECRET` prod-only). File may lack a trailing newline after manual edits — check before appending.
+- Env in `.env.local`: `DATABASE_URL`, `AI_GATEWAY_API_KEY`, `BLOB_READ_WRITE_TOKEN` (`APP_PASSWORD`, `CRON_SECRET`, `MCP_TOKEN` prod-only). File may lack a trailing newline after manual edits — check before appending.
 - Verify with `npm run lint && npm run build` (pass a placeholder `DATABASE_URL` to build without env). Dev server via `.claude/launch.json` (`preview_start`).
 - Writing secrets to Vercel prod env and running prod deploys are permission-gated for agents — prepare exact commands for the user to run (or push to main for deploys).
 - Date formatting must pin a locale (`toLocaleDateString("en-US", ...)`) — server/client locale mismatch causes hydration errors.
 - AI calls degrade gracefully by design: every enrichment/embedding is wrapped so capture never fails because AI is down or unconfigured.
 
-## Agreed next step
+## Next steps
 
-**MCP server** at `/api/mcp` exposing `search_brain` / `ask_brain` / `save_to_brain` (token-secured), so claude.ai (custom connector) and Claude Code (`claude mcp add`) can use the brain from any conversation. Further roadmap in [README.md](README.md).
+MCP server shipped (2026-07-08); `MCP_TOKEN` must be set in Vercel prod env for it to be usable there. Remaining roadmap in [README.md](README.md): PDF text extraction, video-file understanding, backlinks, browser extension.

@@ -9,6 +9,8 @@ export async function proxy(request: NextRequest) {
   if (pathname === "/login") return NextResponse.next();
   // Cron routes authenticate themselves via CRON_SECRET.
   if (pathname.startsWith("/api/cron/")) return NextResponse.next();
+  // The MCP endpoint authenticates itself via MCP_TOKEN bearer auth.
+  if (pathname === "/api/mcp") return NextResponse.next();
   if (request.cookies.get(AUTH_COOKIE)?.value === token) {
     return NextResponse.next();
   }
