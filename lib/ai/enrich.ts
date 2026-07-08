@@ -1,6 +1,38 @@
-import { generateObject } from "ai";
+import { generateObject, generateText } from "ai";
 import { z } from "zod";
 import { aiAvailable, ENRICH_MODEL } from "./models";
+
+const CHUNK_SIZE = 14_000;
+const MAX_CHUNKS = 12; // ~2.5-3 hours of speech
+const LONG_CONTENT_THRESHOLD = 18_000;
+
+// Map-reduce summarization for content too long for a single enrichment pass
+// (podcasts, long talks, long articles): summarize each chunk, then let the
+// final enrichment call synthesize across the per-chunk notes.
+async function condenseLongContent(
+  text: string,
+  kind: "video transcript" | "web page",
+): Promise<string> {
+  const chunks: string[] = [];
+  for (let i = 0; i < text.length && chunks.length < MAX_CHUNKS; i += CHUNK_SIZE) {
+    chunks.push(text.slice(i, i + CHUNK_SIZE));
+  }
+  const truncated = text.length > MAX_CHUNKS * CHUNK_SIZE;
+
+  const notes = await Promise.all(
+    chunks.map((chunk, index) =>
+      generateText({
+        model: ENRICH_MODEL,
+        prompt: `This is part ${index + 1} of ${chunks.length} of a ${kind}. Summarize the key ideas, claims, and takeaways of this part in 3-6 tight bullets. No preamble.\n\n${chunk}`,
+      }).then((result) => `Part ${index + 1}:\n${result.text}`),
+    ),
+  );
+
+  return (
+    notes.join("\n\n") +
+    (truncated ? "\n\n(Note: the final portion of the content was not summarized.)" : "")
+  );
+}
 
 const linkEnrichment = z.object({
   title: z.string().describe("A clean, human-readable title for the page"),
@@ -149,12 +181,18 @@ export async function enrichLink(url: string): Promise<{
   }
 
   try {
+    const kind = isTranscript ? ("video transcript" as const) : ("web page" as const);
+    const isLong = pageText.length > LONG_CONTENT_THRESHOLD;
+    const material = isLong
+      ? await condenseLongContent(pageText, kind)
+      : pageText.slice(0, 16_000);
+
     const { object } = await generateObject({
       model: ENRICH_MODEL,
       schema: linkEnrichment,
       prompt: isTranscript
-        ? `Summarize this video for a personal knowledge base, based on its transcript. Capture the key ideas and takeaways, not the phrasing.\n\nURL: ${url}\nVideo title: ${pageTitle ?? "unknown"}\n\nTranscript:\n${pageText.slice(0, 16_000)}`
-        : `Summarize this saved web page for a personal knowledge base.\n\nURL: ${url}\nPage title: ${pageTitle ?? "unknown"}\n\nPage text:\n${pageText.slice(0, 12_000)}`,
+        ? `Summarize this video for a personal knowledge base, based on its transcript${isLong ? " (condensed into per-part notes covering the full runtime)" : ""}. Capture the key ideas and takeaways, not the phrasing.\n\nURL: ${url}\nVideo title: ${pageTitle ?? "unknown"}\n\n${isLong ? "Per-part notes" : "Transcript"}:\n${material}`
+        : `Summarize this saved web page for a personal knowledge base${isLong ? " (condensed into per-part notes covering the full text)" : ""}.\n\nURL: ${url}\nPage title: ${pageTitle ?? "unknown"}\n\n${isLong ? "Per-part notes" : "Page text"}:\n${material}`,
     });
     return { ...object, content: pageText };
   } catch (error) {
