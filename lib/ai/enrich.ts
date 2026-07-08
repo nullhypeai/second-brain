@@ -118,6 +118,55 @@ async function fetchYouTubeTranscript(videoId: string) {
   return { title, transcript };
 }
 
+const imageEnrichment = z.object({
+  description: z
+    .string()
+    .describe("2-3 sentence description of what the image shows"),
+  extractedText: z
+    .string()
+    .nullable()
+    .describe("all legible text in the image, transcribed verbatim; null if none"),
+  tags: z
+    .array(z.string())
+    .max(5)
+    .describe("short lowercase topic tags"),
+});
+
+const MAX_VISION_BYTES = 4.5 * 1024 * 1024;
+
+// Describe an uploaded image (screenshot, photo, diagram) and transcribe its
+// text so it becomes semantically searchable. Returns null when AI is
+// unconfigured, the image is too large, or the call fails — upload proceeds.
+export async function enrichImage(
+  data: ArrayBuffer,
+  mediaType: string,
+  filename: string,
+): Promise<{ description: string; extractedText: string | null; tags: string[] } | null> {
+  if (!aiAvailable() || data.byteLength > MAX_VISION_BYTES) return null;
+  try {
+    const { object } = await generateObject({
+      model: ENRICH_MODEL,
+      schema: imageEnrichment,
+      messages: [
+        {
+          role: "user",
+          content: [
+            { type: "image", image: data, mediaType },
+            {
+              type: "text",
+              text: `This image ("${filename}") was saved to a personal knowledge base. Describe what it shows and transcribe any legible text so it can be found later by search.`,
+            },
+          ],
+        },
+      ],
+    });
+    return object;
+  } catch (error) {
+    console.error("image enrichment failed", error);
+    return null;
+  }
+}
+
 export async function fetchPage(url: string) {
   const res = await fetch(url, {
     headers: { "user-agent": "Mozilla/5.0 (compatible; SecondBrain/1.0)" },

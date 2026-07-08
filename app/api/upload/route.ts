@@ -3,6 +3,7 @@ import { put } from "@vercel/blob";
 import { db } from "@/lib/db";
 import { items } from "@/lib/db/schema";
 import { embeddingInput, embedText } from "@/lib/ai/embedding";
+import { enrichImage } from "@/lib/ai/enrich";
 import { updateWikiForItem } from "@/lib/wiki";
 
 const TEXT_FILE = /\.(md|txt|csv|json|ts|tsx|js|py|html)$/i;
@@ -24,9 +25,26 @@ export async function POST(req: Request) {
   });
 
   const isText = file.type.startsWith("text/") || TEXT_FILE.test(file.name);
-  const content = isText ? (await file.text()).slice(0, 100_000) : null;
+  const isImage = file.type.startsWith("image/");
+
+  let content = isText ? (await file.text()).slice(0, 100_000) : null;
+  let summary: string | null = null;
+  let tags: string[] = [];
+  if (isImage) {
+    const enriched = await enrichImage(
+      await file.arrayBuffer(),
+      file.type,
+      file.name,
+    );
+    if (enriched) {
+      summary = enriched.description;
+      content = enriched.extractedText;
+      tags = enriched.tags;
+    }
+  }
+
   const embedding = await embedText(
-    embeddingInput([file.name, content?.slice(0, 6000)]),
+    embeddingInput([file.name, summary, content?.slice(0, 6000)]),
   );
 
   const [item] = await db
@@ -35,6 +53,8 @@ export async function POST(req: Request) {
       type: "document",
       title: file.name,
       content,
+      summary,
+      tags,
       fileUrl: blob.url,
       embedding,
     })
