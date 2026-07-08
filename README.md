@@ -12,6 +12,9 @@ A personal knowledge base with AI-native recall. Capture notes, links, documents
 ## How it works
 
 - **Capture** (`/`): one box for everything. Plain text → note, `https://…` → link (page is fetched, summarized, and auto-tagged), toggle → task, attach → document (uploaded to Blob; text files are indexed).
+- **YouTube links**: the video's caption transcript is fetched (no API key; InnerTube Android client) and the summary is written from the actual content, with the full transcript stored on the item. Falls back to page-description enrichment when captions are unavailable.
+- **Long content**: transcripts/articles over ~18k chars are map-reduced (parallel chunk summaries → synthesis), so a 3-hour podcast's summary covers the whole runtime.
+- **Images**: uploaded screenshots/photos/diagrams are described and their text transcribed by Haiku vision, then embedded — findable by meaning, not just filename.
 - **Search**: every item is embedded on save; the search bar does cosine-similarity search over pgvector (keyword fallback when AI is unconfigured).
 - **Ask** (`/chat`): RAG chat — your question is embedded, the top matching wiki pages and items are retrieved and handed to Claude as context, answers cite your saved items.
 - **Wiki** (`/wiki`): the synthesis layer (after Karpathy's [LLM-wiki pattern](https://gist.github.com/karpathy/442a6bf555914893e9891c11519de94f)). Items are immutable raw sources; the brain maintains compounding topic pages on top — each capture is folded into a related page (or spawns a new one) in the background. A weekly cron (`/api/cron/digest`, Mondays 03:00 UTC) reviews the week's items, finds connections to the older archive, and files a digest page back into the brain. Requires `CRON_SECRET` in production; you can also trigger it from the Wiki page.
@@ -40,6 +43,8 @@ Production env vars: `DATABASE_URL`, `AI_GATEWAY_API_KEY`, `BLOB_READ_WRITE_TOKE
 
 ## Roadmap ideas
 
+- **MCP server** (`/api/mcp`, next up): `search_brain` / `ask_brain` / `save_to_brain` tools, token-secured, so claude.ai (custom connector) and Claude Code can use the brain from any conversation
 - PDF text extraction for uploaded documents
+- Video-file understanding via Gemini through the AI Gateway (when video files become a real input; YouTube is covered by transcripts)
 - Backlinks / related-items surfacing on each item
 - Browser extension for desktop one-tap capture
