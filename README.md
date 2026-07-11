@@ -53,6 +53,7 @@ Data lifecycle (trigger: ~500+ items, or when search first surfaces something st
 
 Features:
 
+- **Non-blocking link enrichment** — save the raw link immediately and enrich (fetch + Haiku + embedding) in `after()`. Do the Android share path first (fire-and-forget, pure win); desktop capture only if link saves still feel slow after the sin1 region fix. Known wrinkle: the item shows as a bare URL until enrichment lands, and the list doesn't auto-refresh.
 - PDF text extraction for uploaded documents
 - Video-file understanding via Gemini through the AI Gateway (when video files become a real input; YouTube is covered by transcripts)
 - Backlinks / related-items surfacing on each item
