@@ -15,7 +15,7 @@ A personal knowledge base with AI-native recall. Capture notes, links, documents
 - **YouTube links**: the video's caption transcript is fetched (no API key; InnerTube Android client) and the summary is written from the actual content, with the full transcript stored on the item. Falls back to page-description enrichment when captions are unavailable.
 - **Long content**: transcripts/articles over ~18k chars are map-reduced (parallel chunk summaries → synthesis), so a 3-hour podcast's summary covers the whole runtime.
 - **Images**: uploaded screenshots/photos/diagrams are described and their text transcribed by Haiku vision, then embedded — findable by meaning, not just filename.
-- **Search**: every item is embedded on save; the search bar does cosine-similarity search over pgvector (keyword fallback when AI is unconfigured).
+- **Search**: every item is embedded on save; the search bar does cosine-similarity search over pgvector (keyword fallback when AI is unconfigured). Ranking blends in a gentle recency boost (`+0.05 × exp(−age/90d)`) so newer items win near-ties against stale near-duplicates; displayed relevance stays raw similarity.
 - **Ask** (`/chat`): RAG chat — your question is embedded, the top matching wiki pages and items are retrieved and handed to Claude as context, answers cite your saved items.
 - **Wiki** (`/wiki`): the synthesis layer (after Karpathy's [LLM-wiki pattern](https://gist.github.com/karpathy/442a6bf555914893e9891c11519de94f)). Items are immutable raw sources; the brain maintains compounding topic pages on top — each capture is folded into a related page (or spawns a new one) in the background. A weekly cron (`/api/cron/digest`, Mondays 03:00 UTC) reviews the week's items, finds connections to the older archive, and files a digest page back into the brain. Requires `CRON_SECRET` in production; you can also trigger it from the Wiki page.
 - **Auth**: password gate via `proxy.ts` + `APP_PASSWORD`. Auth is off when `APP_PASSWORD` is unset (local dev) and on when it's set (production).
@@ -42,9 +42,20 @@ vercel
 
 Production env vars: `DATABASE_URL`, `AI_GATEWAY_API_KEY`, `BLOB_READ_WRITE_TOKEN`, `APP_PASSWORD` (login password), `CRON_SECRET` (any random string; Vercel sends it as a Bearer token when invoking the digest cron), and `MCP_TOKEN` (any random string; bearer token for the MCP endpoint).
 
-## Roadmap ideas
+## Roadmap
+
+Data lifecycle (trigger: ~500+ items, or when search first surfaces something stale):
+
+- **Archive tier + usage tracking** — `last_retrieved_at` / `archived_at` on items; search bumps the timestamp, a monthly job archives long-done tasks and never-retrieved items out of default retrieval (still searchable explicitly, nothing deleted). Slip the two columns into the next schema migration so usage data accumulates early.
+- **Capture-time dedupe** — the embedding is already computed on save; check the nearest neighbor first and flag/link near-clones (similarity ≳ 0.9) instead of silently inserting.
+- **Item-level lint** — extend the wiki-lint pattern to raw items: a capped weekly Haiku batch flags superseded/stale items for archiving.
+- **Digest consolidation** — quarterly, roll the 13 weekly digest pages into one and delete the originals.
+
+Features:
 
 - PDF text extraction for uploaded documents
 - Video-file understanding via Gemini through the AI Gateway (when video files become a real input; YouTube is covered by transcripts)
 - Backlinks / related-items surfacing on each item
 - Browser extension for desktop one-tap capture
+
+Done: capture/enrich/embed pipeline, YouTube transcripts, long-content map-reduce, image understanding, wiki layer (fold + weekly digest + lint), RAG chat with file-back, PWA share target, MCP server (2026-07-08), recency-weighted search ranking (2026-07-11).

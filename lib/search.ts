@@ -5,6 +5,13 @@ import { embedText } from "@/lib/ai/embedding";
 
 export type SearchResult = Item & { score: number | null };
 
+// Recency boost: ranking = similarity + WEIGHT * exp(-age / TIME_CONSTANT).
+// Gentle by design — at most +0.05 for a brand-new item (enough to win
+// near-ties over stale near-duplicates), ~+0.02 at 90 days, negligible
+// after a year. Evergreen items still win on genuine relevance.
+const RECENCY_WEIGHT = 0.05;
+const RECENCY_TIME_CONSTANT_SECONDS = 90 * 86400;
+
 // Semantic search when embeddings are available, keyword fallback otherwise.
 export async function searchItems(
   query: string,
@@ -14,11 +21,13 @@ export async function searchItems(
 
   if (embedding) {
     const similarity = sql<number>`1 - (${cosineDistance(items.embedding, embedding)})`;
+    const ranking = sql<number>`${similarity} + ${RECENCY_WEIGHT} * exp(-extract(epoch from (now() - ${items.createdAt})) / ${RECENCY_TIME_CONSTANT_SECONDS})`;
+    // score stays the raw similarity so displayed relevance keeps its meaning.
     return db
       .select({ ...getTableColumns(items), score: similarity })
       .from(items)
       .where(isNotNull(items.embedding))
-      .orderBy(desc(similarity))
+      .orderBy(desc(ranking))
       .limit(limit);
   }
 

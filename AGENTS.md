@@ -34,4 +34,4 @@ Personal knowledge base with AI-native recall (Karpathy LLM-wiki pattern). Live 
 
 ## Next steps
 
-MCP server shipped (2026-07-08); `MCP_TOKEN` must be set in Vercel prod env for it to be usable there. Remaining roadmap in [README.md](README.md): PDF text extraction, video-file understanding, backlinks, browser extension.
+MCP server shipped (2026-07-08, `MCP_TOKEN` set in prod); recency-weighted search ranking shipped (2026-07-11). The roadmap lives in [README.md](README.md) — data-lifecycle items (archive tier, dedupe, item lint, digest consolidation) are deliberately deferred until ~500+ items; features: PDF extraction, video understanding, backlinks, browser extension.
