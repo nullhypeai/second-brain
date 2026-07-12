@@ -41,7 +41,11 @@ export async function searchItems(
   return rows.map((row) => ({ ...row, score: null }));
 }
 
-export async function searchPages(query: string, limit = 3): Promise<Page[]> {
+export async function searchPages(
+  query: string,
+  limit = 3,
+  minSimilarity = 0.2,
+): Promise<Page[]> {
   const embedding = await embedText(query);
   if (!embedding) return [];
   const similarity = sql<number>`1 - (${cosineDistance(pages.embedding, embedding)})`;
@@ -51,7 +55,7 @@ export async function searchPages(query: string, limit = 3): Promise<Page[]> {
     .where(isNotNull(pages.embedding))
     .orderBy(desc(similarity))
     .limit(limit);
-  return rows.filter((r) => r.similarity > 0.2).map((r) => r.page);
+  return rows.filter((r) => r.similarity > minSimilarity).map((r) => r.page);
 }
 
 export async function recentItems(type?: ItemType, limit = 50): Promise<Item[]> {
