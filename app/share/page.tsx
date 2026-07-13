@@ -3,6 +3,7 @@
 import { Suspense, useEffect, useRef } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { capture } from "@/app/actions";
+import { BrainMark } from "@/components/brain-mark";
 
 function ShareHandler() {
   const params = useSearchParams();
@@ -34,7 +35,7 @@ function ShareHandler() {
 
   return (
     <div className="flex flex-1 flex-col items-center justify-center gap-3 text-sm text-neutral-500">
-      <p className="text-4xl">🧠</p>
+      <BrainMark size={44} />
       <p>Saving to your brain…</p>
     </div>
   );

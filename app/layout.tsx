@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Geist, Geist_Mono } from "next/font/google";
+import { BrainMark } from "@/components/brain-mark";
 import "./globals.css";
 
 const geistSans = Geist({
@@ -36,8 +37,12 @@ export default function RootLayout({
       <body className="flex min-h-full flex-col bg-neutral-50 dark:bg-neutral-950">
         <header className="sticky top-0 z-10 border-b border-neutral-200 bg-neutral-50/80 backdrop-blur dark:border-neutral-800 dark:bg-neutral-950/80">
           <nav className="mx-auto flex w-full max-w-2xl items-center gap-4 px-4 py-3">
-            <Link href="/" className="text-sm font-semibold">
-              🧠 Second Brain
+            <Link
+              href="/"
+              className="flex items-center gap-2 text-sm font-semibold"
+            >
+              <BrainMark size={20} className="shrink-0" />
+              Second Brain
             </Link>
             <div className="ml-auto flex gap-1 text-sm">
               <Link

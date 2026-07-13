@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { useChat } from "@ai-sdk/react";
 import { DefaultChatTransport } from "ai";
+import { BrainMark } from "@/components/brain-mark";
 
 export default function ChatPage() {
   const { messages, sendMessage, status } = useChat({
@@ -16,7 +17,7 @@ export default function ChatPage() {
       <div className="flex-1 space-y-4">
         {messages.length === 0 && (
           <div className="py-16 text-center text-sm text-neutral-400">
-            <p className="text-2xl">🧠</p>
+            <BrainMark size={32} className="mx-auto" />
             <p className="mt-2">
               Ask your second brain anything — it answers from your saved
               notes, links, documents, and tasks.

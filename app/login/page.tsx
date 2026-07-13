@@ -1,4 +1,5 @@
 import { login } from "./actions";
+import { BrainMark } from "@/components/brain-mark";
 
 export default async function LoginPage({
   searchParams,
@@ -9,7 +10,7 @@ export default async function LoginPage({
 
   return (
     <div className="mx-auto flex w-full max-w-sm flex-1 flex-col items-center justify-center px-4">
-      <p className="text-4xl">🧠</p>
+      <BrainMark size={44} />
       <h1 className="mt-3 text-lg font-semibold">Second Brain</h1>
       <form action={login} className="mt-6 flex w-full flex-col gap-3">
         <input type="hidden" name="next" value={next ?? "/"} />

@@ -1,4 +1,4 @@
-# 🧠 Second Brain
+# <img src="public/icon.svg" width="27" height="27" alt="" align="top" /> Second Brain
 
 A personal knowledge base with AI-native recall. Capture notes, links, documents, and tasks; everything is embedded on save so you can search semantically and chat with what you've saved.
 

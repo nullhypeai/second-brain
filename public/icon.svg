@@ -1,0 +1,20 @@
+<svg viewBox="0 0 512 512" xmlns="http://www.w3.org/2000/svg">
+  <defs>
+    <marker id="arrAm" markerWidth="6" markerHeight="5" refX="4.6" refY="2.5" orient="auto">
+      <path d="M0 0.7 L5.2 2.5 L0 4.3 Z" fill="#e0a23b"/>
+    </marker>
+  </defs>
+  <rect x="0" y="0" width="512" height="512" rx="112" fill="#0e1014"/>
+
+  <!-- the store -->
+  <g stroke="#f4f4f5" stroke-width="16" fill="none" stroke-linecap="round" stroke-linejoin="round">
+    <ellipse cx="256" cy="184" rx="96" ry="38"/>
+    <path d="M160 184 V322 C160 349 352 349 352 322 V184"/>
+  </g>
+
+  <!-- self-maintenance orbit -->
+  <g stroke="#e0a23b" stroke-width="12" fill="none" stroke-linecap="round">
+    <path d="M 118 362 A 198 130 0 0 1 352 124" marker-end="url(#arrAm)"/>
+    <path d="M 394 150 A 198 130 0 0 1 160 388" marker-end="url(#arrAm)"/>
+  </g>
+</svg>
