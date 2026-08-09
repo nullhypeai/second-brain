@@ -8,6 +8,53 @@ This version has breaking changes — APIs, conventions, and file structure may 
 
 Personal knowledge base with AI-native recall (Karpathy LLM-wiki pattern). Live at https://second-brain-henna-nine.vercel.app — Vercel project `second-brain` is connected to the private GitHub repo `saikiranandula/second-brain`, so **`git push` to main IS a production deploy**.
 
+## ⚠️ Instance isolation — read before changing retrieval, capture, wiki, or DB config
+
+This codebase runs as **two independent instances** that must never share data:
+
+| | Personal brain | Work brain |
+| --- | --- | --- |
+| Content | Personal notes, links, documents | Infotechtion work context (own notes, own docs, consented Teams recaps) |
+| Hosting | Vercel + Neon (`sin1`) | Self-hosted, WSL2 on an always-on Windows laptop |
+| Storage | Vercel Blob | Local filesystem |
+| Repo | This one (public, MIT) | Private fork, pulls generic changes from here |
+| `BRAIN_SCOPE` | `personal` | `work` |
+
+**THE INVARIANT: work-brain content must NEVER be written into the personal brain.**
+Violation is irreversible, so this outranks convenience, cleverness, and "it's just a
+quick test."
+
+**Why it's irreversible:** `updateWikiForItem` in [lib/wiki.ts](lib/wiki.ts) folds items
+into LLM-authored topic pages that *fuse* sources into new prose. Once work content
+merges into a page that also cites personal items, it cannot be extracted — not for
+offboarding, not for a legal hold. A `scope` column cannot un-blend a completed merge.
+The work brain must remain deletable in full, on one day's notice, with zero impact here.
+
+**The one code path that turns a read into permanent corruption:** `fileAnswerBack` in
+[lib/brain.ts](lib/brain.ts) writes chat synthesis back as a `from-chat` note and
+immediately calls `updateWikiForItem`. So *any* cross-brain retrieval wired into
+`buildBrainContext` would silently persist foreign content and blend it into the wiki.
+
+### Rules for every agent, LLM, and chat session
+
+1. **Never wire cross-brain reads into `lib/brain.ts`, `lib/search.ts`, or the chat
+   route.** Federation happens only at the Claude-app level by registering both MCP
+   endpoints, where a human explicitly picks the `save_to_brain` target.
+2. **Never share storage or env between instances** — separate DB, separate file storage,
+   separate process, separate `.env.local`.
+3. **Never weaken or bypass the `BRAIN_SCOPE` guard** ([lib/db/scope.ts](lib/db/scope.ts)).
+   It fails closed by design; a mismatch means *stop*, not *override*.
+4. **Never commit work-specific code here.** Recap prompts, retention policy, and
+   Infotechtion taxonomy belong in the private fork. This repo is open-source.
+5. **Keep this section current.** If you change how isolation works, update it in the same
+   change. Silently drifting docs are a defect, not a nit.
+
+⚠️ **`BRAIN_SCOPE` must be set at BUILD time, not just at runtime.** Statically prerendered
+pages bake the header, title, and theme colour from [lib/brand.ts](lib/brand.ts) at build
+time. A work instance built without the variable renders "Second Brain" in its header even
+though the database guard is working correctly — the worst kind of failure here, because
+the UI is what tells you which brain you're typing into.
+
 ## Architecture
 
 - **Next.js 16** App Router + TypeScript + Tailwind 4. Middleware is `proxy.ts` (Next 16 renamed `middleware` → `proxy`). Password gate: `APP_PASSWORD` set = auth on (prod); unset = auth off (local dev). Login preserves destination via validated `?next=`.

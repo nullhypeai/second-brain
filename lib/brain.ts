@@ -1,6 +1,7 @@
 import { generateObject } from "ai";
 import { z } from "zod";
 import { db } from "@/lib/db";
+import { assertBrainScope } from "@/lib/db/scope";
 import { items, type Page } from "@/lib/db/schema";
 import { embeddingInput, embedText } from "@/lib/ai/embedding";
 import { ENRICH_MODEL } from "@/lib/ai/models";
@@ -22,10 +23,13 @@ const MIN_SIMILARITY = 0.3;
 
 // Retrieval shared by the chat route and the MCP ask_brain tool.
 export async function buildBrainContext(query: string): Promise<BrainContext> {
+  // Embed the query once and share it: items and pages both need the same vector,
+  // and embedding it twice doubled the API calls on every chat turn.
+  const embedding = query ? await embedText(query) : null;
   const [rawResults, wikiPages] = query
     ? await Promise.all([
-        searchItems(query, 8),
-        searchPages(query, 3, MIN_SIMILARITY),
+        searchItems(query, 8, embedding),
+        searchPages(query, 3, MIN_SIMILARITY, embedding),
       ])
     : [[], []];
   const results = rawResults.filter(
@@ -39,7 +43,10 @@ export async function buildBrainContext(query: string): Promise<BrainContext> {
     .join("\n\n");
   const itemsContext = results
     .map((item) => {
-      const body = item.summary ?? item.content?.slice(0, 600) ?? "";
+      // Prefer the passage that actually matched over a summary or the opening
+      // characters — for a long transcript those are rarely the relevant part.
+      const body =
+        item.excerpt ?? item.summary ?? item.content?.slice(0, 600) ?? "";
       const source = item.url ?? item.fileUrl ?? "";
       return `### [${item.type}] ${item.title}\nSaved: ${item.createdAt.toISOString().slice(0, 10)}${source ? `\nSource: ${source}` : ""}\n${body}`;
     })
@@ -83,8 +90,12 @@ const fileBackDecision = z.object({
 
 // The other half of the Karpathy loop: good answers get filed back into the brain.
 export async function fileAnswerBack(question: string, answer: string) {
+  if (answer.length < 400) return;
+  // Deliberately outside the try below: this is the code path that would turn a
+  // cross-brain read into permanent corruption, so a scope mismatch must surface
+  // rather than be swallowed by graceful degradation. See AGENTS.md.
+  await assertBrainScope();
   try {
-    if (answer.length < 400) return;
     const { object } = await generateObject({
       model: ENRICH_MODEL,
       schema: fileBackDecision,

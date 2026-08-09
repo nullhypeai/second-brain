@@ -22,6 +22,20 @@
       "when": 1783439637241,
       "tag": "0002_low_maria_hill",
       "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "7",
+      "when": 1786261803364,
+      "tag": "0003_woozy_iron_lad",
+      "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1786264644337,
+      "tag": "0004_majestic_hannibal_king",
+      "breakpoints": true
     }
   ]
 }

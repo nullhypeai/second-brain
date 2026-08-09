@@ -1,9 +1,11 @@
 import { after } from "next/server";
-import { put } from "@vercel/blob";
 import { db } from "@/lib/db";
+import { assertBrainScope } from "@/lib/db/scope";
 import { items } from "@/lib/db/schema";
 import { embeddingInput, embedText } from "@/lib/ai/embedding";
 import { enrichImage } from "@/lib/ai/enrich";
+import { indexItemChunks } from "@/lib/chunk";
+import { putDocument } from "@/lib/storage";
 import { updateWikiForItem } from "@/lib/wiki";
 
 const TEXT_FILE = /\.(md|txt|csv|json|ts|tsx|js|py|html)$/i;
@@ -19,10 +21,10 @@ export async function POST(req: Request) {
     return Response.json({ error: "file too large (max 20MB)" }, { status: 400 });
   }
 
-  const blob = await put(`documents/${file.name}`, file, {
-    access: "public",
-    addRandomSuffix: true,
-  });
+  // Confirm the target brain before storing anything.
+  await assertBrainScope();
+
+  const fileUrl = await putDocument(file);
 
   const isText = file.type.startsWith("text/") || TEXT_FILE.test(file.name);
   const isImage = file.type.startsWith("image/");
@@ -55,11 +57,14 @@ export async function POST(req: Request) {
       content,
       summary,
       tags,
-      fileUrl: blob.url,
+      fileUrl,
       embedding,
     })
     .returning({ id: items.id });
 
-  after(() => updateWikiForItem(item.id));
-  return Response.json({ id: item.id, url: blob.url });
+  after(async () => {
+    await indexItemChunks(item.id, content);
+    await updateWikiForItem(item.id);
+  });
+  return Response.json({ id: item.id, url: fileUrl });
 }

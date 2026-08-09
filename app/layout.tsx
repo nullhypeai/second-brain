@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { Geist, Geist_Mono } from "next/font/google";
 import { BrainMark } from "@/components/brain-mark";
+import { brand } from "@/lib/brand";
 import "./globals.css";
 
 const geistSans = Geist({
@@ -14,14 +15,18 @@ const geistMono = Geist_Mono({
   subsets: ["latin"],
 });
 
+// Per-instance identity so the tab title, theme colour, and installed app name make it
+// obvious which brain is open. See lib/brand.ts.
+const BRAND = brand();
+
 export const metadata: Metadata = {
-  title: "Second Brain",
-  description: "Personal knowledge base with semantic search and AI recall",
+  title: BRAND.name,
+  description: BRAND.description,
   manifest: "/manifest.webmanifest",
 };
 
 export const viewport = {
-  themeColor: "#171717",
+  themeColor: BRAND.themeColor,
 };
 
 export default function RootLayout({
@@ -42,7 +47,7 @@ export default function RootLayout({
               className="flex items-center gap-2 text-sm font-semibold"
             >
               <BrainMark size={20} className="shrink-0" />
-              Second Brain
+              <span className={BRAND.accentClass}>{BRAND.name}</span>
             </Link>
             <div className="ml-auto flex gap-1 text-sm">
               <Link

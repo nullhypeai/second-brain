@@ -2,6 +2,7 @@ import { and, asc, cosineDistance, desc, eq, gte, inArray, isNotNull, lt, sql } 
 import { generateObject, generateText } from "ai";
 import { z } from "zod";
 import { db } from "@/lib/db";
+import { assertBrainScope } from "@/lib/db/scope";
 import { items, pages, type Item, type Page } from "@/lib/db/schema";
 import { embeddingInput, embedText } from "@/lib/ai/embedding";
 import { aiAvailable, CHAT_MODEL, ENRICH_MODEL } from "@/lib/ai/models";
@@ -51,6 +52,9 @@ const wikiDecision = z.object({
 // Karpathy-style wiki maintenance: on ingest, fold the new item into the wiki.
 export async function updateWikiForItem(itemId: string) {
   if (!aiAvailable()) return;
+  // Outside the try: the wiki fold is the irreversible step (it fuses sources into
+  // new prose), so a scope mismatch must throw rather than be logged and ignored.
+  await assertBrainScope();
   try {
     const [item] = await db.select().from(items).where(eq(items.id, itemId));
     if (!item?.embedding) return;
@@ -141,6 +145,7 @@ const lintDecision = z.object({
 // Karpathy's "lint" operation: periodically health-check wiki pages against their sources.
 export async function lintWiki(limit = 5): Promise<string[]> {
   if (!aiAvailable()) return [];
+  await assertBrainScope();
   const candidates = await db
     .select()
     .from(pages)
@@ -208,6 +213,7 @@ Decide: "keep" if healthy; "revise" if it contradicts its sources, repeats itsel
 // Weekly synthesis: review recent items, surface themes and connections, file a digest page.
 export async function generateWeeklyDigest(): Promise<Page | null> {
   if (!aiAvailable()) return null;
+  await assertBrainScope();
 
   const since = new Date(Date.now() - 7 * 24 * 60 * 60 * 1000);
   const recent = await db

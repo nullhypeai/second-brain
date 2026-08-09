@@ -7,6 +7,7 @@ import { z } from "zod";
 import { CHAT_MODEL } from "@/lib/ai/models";
 import { brainInstructions, buildBrainContext, fileAnswerBack } from "@/lib/brain";
 import { captureText } from "@/lib/capture";
+import { brand } from "@/lib/brand";
 import { searchItems, searchPages } from "@/lib/search";
 
 export const maxDuration = 60;
@@ -37,13 +38,37 @@ function formatDate(date: Date) {
   return date.toISOString().slice(0, 10);
 }
 
+// When both brains are registered as connectors in the same Claude client, identically
+// named tools leave the model to guess which one to call — and a wrong guess on
+// save_to_brain writes into the wrong brain, which the wiki fold makes irreversible.
+// So non-personal instances namespace their tools and state the boundary in every
+// description. "personal" keeps the original names so existing connectors don't break.
+//
+// Naming comes from the brand slug rather than BRAIN_SCOPE: tool names show up in
+// Claude's UI, which is as visible during a screen share as the app itself. The model
+// only needs the two brains to be *distinct* and to know not to mix them — it does not
+// need to be told which one is for work.
+const BRAND = brand();
+const SCOPED = BRAND.scope !== "personal";
+
+function toolName(base: string) {
+  return SCOPED ? base.replace("_brain", `_${BRAND.slug}_brain`) : base;
+}
+
+function describe(description: string) {
+  return SCOPED
+    ? `[${BRAND.name}] This is a separate knowledge base from the user's other brains. ${description}`
+    : description;
+}
+
 const handler = createMcpHandler(
   (server) => {
     server.registerTool(
-      "search_brain",
+      toolName("search_brain"),
       {
-        description:
+        description: describe(
           "Search the user's second brain (semantic search over saved notes, links, documents, and tasks, plus synthesized wiki pages). Returns the most relevant entries with titles, dates, sources, and summaries. Use this to look up what the user has saved about a topic.",
+        ),
         inputSchema: {
           query: z.string().describe("what to search for, in natural language"),
           limit: z
@@ -71,7 +96,8 @@ const handler = createMcpHandler(
           .join("\n\n");
         const itemsBlock = results
           .map((item) => {
-            const body = item.summary ?? item.content?.slice(0, 600) ?? "";
+            const body =
+              item.excerpt ?? item.summary ?? item.content?.slice(0, 600) ?? "";
             const source = item.url ?? item.fileUrl ?? "";
             const score =
               item.score === null ? "" : `, relevance ${item.score.toFixed(2)}`;
@@ -90,10 +116,11 @@ const handler = createMcpHandler(
     );
 
     server.registerTool(
-      "ask_brain",
+      toolName("ask_brain"),
       {
-        description:
+        description: describe(
           "Ask the user's second brain a question and get a synthesized answer grounded in their saved notes, links, documents, and wiki pages, with sources cited by title. Use this for questions that need an answer, not a list of raw matches.",
+        ),
         inputSchema: {
           question: z.string().describe("the question to answer from the user's saved knowledge"),
         },
@@ -116,10 +143,11 @@ const handler = createMcpHandler(
     );
 
     server.registerTool(
-      "save_to_brain",
+      toolName("save_to_brain"),
       {
-        description:
+        description: describe(
           "Save something to the user's second brain. Plain text becomes a note (first line is the title) or a task; a URL is fetched and enriched with a title, summary, and tags (YouTube links get their transcript). The item is embedded for search and folded into the wiki automatically.",
+        ),
         inputSchema: {
           text: z
             .string()
@@ -141,9 +169,13 @@ const handler = createMcpHandler(
     );
   },
   {
-    serverInfo: { name: "second-brain", version: "1.0.0" },
-    instructions:
-      "The user's personal knowledge base. search_brain finds saved items, ask_brain answers questions from them, save_to_brain captures new notes, tasks, and links.",
+    serverInfo: {
+      name: SCOPED ? `${BRAND.slug}-brain` : "second-brain",
+      version: "1.0.0",
+    },
+    instructions: SCOPED
+      ? `"${BRAND.name}" is one of several separate knowledge bases the user keeps. Content must NEVER be copied between it and any other brain connected in this session — treat them as isolated. ${toolName("search_brain")} finds saved items, ${toolName("ask_brain")} answers questions from them, ${toolName("save_to_brain")} captures new notes, tasks, and links.`
+      : "The user's personal knowledge base. search_brain finds saved items, ask_brain answers questions from them, save_to_brain captures new notes, tasks, and links.",
   },
   { basePath: "/api", maxDuration: 60, disableSse: true },
 );
