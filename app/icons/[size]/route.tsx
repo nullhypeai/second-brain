@@ -5,10 +5,14 @@ import { brand } from "@/lib/brand";
 // showed the same artwork in the launcher and the Android share sheet, which is where a
 // mis-share would actually happen. Drawn with plain boxes — no text and no font
 // loading — so it renders identically everywhere, including self-hosted.
+// The `.png` suffix is load-bearing, not decoration: proxy.ts exempts paths ending in
+// .png/.svg/.webmanifest from the auth gate. Without it these icons redirect to /login,
+// and a PWA install silently ends up with no artwork. The personal brain never hit this
+// because its icons are static files in /public.
 const SIZES = new Set([192, 512]);
 
 export function generateStaticParams() {
-  return [{ size: "192" }, { size: "512" }];
+  return [{ size: "192.png" }, { size: "512.png" }];
 }
 
 export async function GET(
@@ -16,7 +20,7 @@ export async function GET(
   { params }: { params: Promise<{ size: string }> },
 ) {
   const { size } = await params;
-  const px = Number(size);
+  const px = Number(size.replace(/\.png$/, ""));
   if (!SIZES.has(px)) return new Response("Not found", { status: 404 });
 
   const { themeColor } = brand();
