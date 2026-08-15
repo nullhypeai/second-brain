@@ -1,15 +1,15 @@
 import { configuredScope, type BrainScope } from "@/lib/db/scope";
 
-// Per-instance identity. Two brains run from this codebase and must never be confused
-// for one another — the BRAIN_SCOPE guard catches a misconfigured app, but nothing
-// catches a human pasting work notes into the personal UI. That's what this is for:
-// name, colour, and launcher identity should make "which brain am I in?" answerable at
-// a glance, and make the Android share sheet unambiguous.
-// Nothing here may say "work". These strings surface in the browser tab, the app
-// launcher, the Android share sheet, and the MCP tool list — all of which are visible
-// during a screen share. Same reasoning as the deliberately uninformative hostname:
-// the colour tells Sai which brain he is in; the words tell an onlooker nothing.
-// BRAIN_SCOPE itself stays "work" internally (env + database) and is never rendered.
+// Per-instance identity. Several brains can run from this codebase and must never be
+// confused for one another — the BRAIN_SCOPE guard catches an app pointed at the wrong
+// database, but nothing catches a human typing into the wrong tab. That is what this is
+// for: name, colour, and launcher identity should make "which brain am I in?" answerable
+// at a glance, and make the Android share sheet unambiguous.
+//
+// These strings surface in the browser tab, the app launcher, the share sheet, and the
+// MCP tool list, so treat them as public-facing: give each instance a distinct look, and
+// let the visual difference — not the wording — carry the distinction. The BRAIN_SCOPE
+// value itself is internal (env + database) and is never rendered.
 export type Brand = {
   scope: BrainScope;
   // Short, neutral identifier used in tool names and ids. Never displayed as prose.

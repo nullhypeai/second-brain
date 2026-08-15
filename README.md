@@ -2,6 +2,10 @@
 
 A personal knowledge base with AI-native recall. Capture notes, links, documents, and tasks; everything is embedded on save so you can search semantically and chat with what you've saved.
 
+Unlike a notes app, it reads what you save: an LLM-maintained wiki layer folds every capture into compounding topic pages, and chat answers that synthesize something new are filed back as notes. It's usable from any AI conversation over MCP.
+
+**[Install it](SETUP.md)** · **[How it works](ARCHITECTURE.md)** · **[Contributing conventions](AGENTS.md)**
+
 ## Stack
 
 - **Next.js 16** (App Router) + TypeScript + Tailwind CSS 4
@@ -24,23 +28,33 @@ A personal knowledge base with AI-native recall. Capture notes, links, documents
 - **Android capture**: the app is an installable PWA with a share target — install from Chrome (⋮ → Add to Home screen), then share any link or text from any app → Second Brain to capture it one-tap.
 - **MCP server** (`/api/mcp`): the brain is usable from any AI conversation. Three tools — `search_brain` (semantic search over items + wiki), `ask_brain` (RAG answer with the same file-back loop as chat), `save_to_brain` (full capture pipeline: URL enrichment, embedding, wiki fold). Secured by `MCP_TOKEN` bearer auth (falls open only when the whole app is unauthenticated locally). Connect from Claude Code: `claude mcp add --transport http second-brain https://<your-app>/api/mcp --header "Authorization: Bearer <MCP_TOKEN>"`; from claude.ai: Settings → Connectors → Add custom connector → `https://<your-app>/api/mcp?token=<MCP_TOKEN>` (query-param fallback for clients that can't send headers).
 
-## Setup
+## Quick start
 
-1. **Database** — create a Neon Postgres database ([Vercel Marketplace → Neon](https://vercel.com/marketplace/neon) or [neon.tech](https://neon.tech)).
-2. **Env** — `cp .env.example .env.local` and fill in:
-   - `DATABASE_URL` — Neon connection string
-   - `AI_GATEWAY_API_KEY` — from [AI Gateway](https://vercel.com/docs/ai-gateway) (app works without it, minus AI features)
-   - `BLOB_READ_WRITE_TOKEN` — from Vercel → Storage → Blob (only needed for file uploads)
-3. **Migrate** — `npm run db:migrate` (enables pgvector and creates the schema)
-4. **Run** — `npm run dev` → http://localhost:3000
+Needs Node 20.9+, a Postgres database with pgvector, and a [Vercel AI Gateway](https://vercel.com/docs/ai-gateway) key.
+
+```bash
+git clone https://github.com/nullhypeai/second-brain.git && cd second-brain && npm install
+```
+
+```bash
+cp .env.example .env.local
+```
+
+Set `DATABASE_URL` and `AI_GATEWAY_API_KEY` in `.env.local`, then:
+
+```bash
+npm run db:migrate && npm run dev
+```
+
+**[SETUP.md](SETUP.md) is the full guide** — database options, optional features (password gate, MCP, weekly cron, uploads, phone capture), deployment, and troubleshooting. It's written to be followed by a person or by any coding agent.
 
 ## Deploy
 
 ```bash
-vercel
+npx vercel
 ```
 
-Production env vars: `DATABASE_URL`, `AI_GATEWAY_API_KEY`, `BLOB_READ_WRITE_TOKEN`, `APP_PASSWORD` (login password), `CRON_SECRET` (any random string; Vercel sends it as a Bearer token when invoking the digest cron), and `MCP_TOKEN` (any random string; bearer token for the MCP endpoint).
+Production env vars: `DATABASE_URL`, `AI_GATEWAY_API_KEY`, `BLOB_READ_WRITE_TOKEN`, `APP_PASSWORD` (login password — set this before your first production deploy, or the app is publicly readable), `CRON_SECRET` (any random string; Vercel sends it as a Bearer token when invoking the digest cron), and `MCP_TOKEN` (any random string; bearer token for the MCP endpoint). Self-hosting works too — `npm run build && npm start` against a plain Postgres URL.
 
 ## Roadmap
 

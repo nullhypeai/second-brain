@@ -38,16 +38,16 @@ function formatDate(date: Date) {
   return date.toISOString().slice(0, 10);
 }
 
-// When both brains are registered as connectors in the same Claude client, identically
-// named tools leave the model to guess which one to call — and a wrong guess on
-// save_to_brain writes into the wrong brain, which the wiki fold makes irreversible.
-// So non-personal instances namespace their tools and state the boundary in every
-// description. "personal" keeps the original names so existing connectors don't break.
+// When two brains are registered as connectors in the same client, identically named
+// tools leave the model to guess which one to call — and a wrong guess on save_to_brain
+// writes into the wrong brain, which the wiki fold makes irreversible. So non-personal
+// instances namespace their tools and state the boundary in every description.
+// "personal" keeps the original names so existing connectors don't break.
 //
-// Naming comes from the brand slug rather than BRAIN_SCOPE: tool names show up in
-// Claude's UI, which is as visible during a screen share as the app itself. The model
-// only needs the two brains to be *distinct* and to know not to mix them — it does not
-// need to be told which one is for work.
+// Naming comes from the brand slug rather than BRAIN_SCOPE, for the same reason the
+// brand strings are treated as public-facing (see lib/brand.ts): tool names render in
+// the client's UI. The model only needs the instances to be *distinct* and to know not
+// to mix them; it does not need to know what either one is for.
 const BRAND = brand();
 const SCOPED = BRAND.scope !== "personal";
 

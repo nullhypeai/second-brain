@@ -6,7 +6,7 @@ import { embedTexts } from "@/lib/ai/embedding";
 
 // Long content gets chunk-level embeddings alongside the item-level one. Below this
 // threshold a single vector represents the item fine and chunking is just noise and
-// cost — a Copilot meeting recap or an ordinary note stays unchunked.
+// cost — a short meeting recap or an ordinary note stays unchunked.
 export const CHUNK_THRESHOLD = 4000;
 
 const CHUNK_SIZE = 1200;
