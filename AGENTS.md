@@ -99,7 +99,7 @@ Full detail in [ARCHITECTURE.md](ARCHITECTURE.md). In brief:
 - **Chat** ([app/api/chat/route.ts](app/api/chat/route.ts)): RAG over top items, chunks, and wiki pages, gated on a relevance floor so an unrelated question gets an honest "nothing saved" instead of a force-fit. After streaming, a Haiku judge files genuine synthesis back as a `from-chat` note (Karpathy loop). Retrieval, prompt, and file-back live in [lib/brain.ts](lib/brain.ts); the capture pipeline is in [lib/capture.ts](lib/capture.ts). Both are shared with MCP.
 - **MCP server** ([app/api/[transport]/route.ts](app/api/[transport]/route.ts), endpoint `/api/mcp`): `mcp-handler` over streamable HTTP only (SSE is disabled because it would need Redis), exposing `search_brain`, `ask_brain`, and `save_to_brain`. Auth is `Authorization: Bearer $MCP_TOKEN`, with a `?token=` fallback for header-less clients. `/api/mcp` is exempt in `proxy.ts`.
 - **Cron** Mondays 03:00 UTC hits `/api/cron/digest` (Bearer `CRON_SECRET`; the path is exempt from the auth proxy): weekly digest page plus `lintWiki(5)`, which revises stale pages and deletes orphaned ones.
-- **Android capture**: installable PWA with a share target, where `/share` auto-captures shared text and URLs.
+- **Mobile capture**: `/share` is a GET route reading `title`, `text`, and `url`, declared as the PWA `share_target` in [app/manifest.ts](app/manifest.ts). Android registers it in the system share sheet natively; iOS has no Web Share Target support in WebKit, so it is driven by a user-created Shortcut opening the same URL. Text and links only, since the manifest declares no `files` param. Keep `/share` working as a plain GET: that is what keeps the iOS path possible at all.
 
 ## Conventions & gotchas
 

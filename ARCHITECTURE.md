@@ -185,7 +185,7 @@ the reason for the isolation guard below.
 | Surface | Path | Notes |
 | --- | --- | --- |
 | **Web** | `/`, `/chat`, `/wiki` | Capture, RAG chat, browsable synthesis |
-| **PWA share target** | `/share` | Installable on Android; share any link or text from any app to capture it in one tap |
+| **Share target** | `/share` | GET reading `title`, `text`, `url`. Native in the Android share sheet; reachable on iOS through a user-made Shortcut. Text and links only |
 | **MCP server** | `/api/mcp` | `search_brain`, `ask_brain`, `save_to_brain` |
 | **Cron** | `/api/cron/digest` | Weekly digest and wiki lint |
 
@@ -197,6 +197,23 @@ chat, so synthesis produced in an external client still compounds back into the 
 It is `mcp-handler` over streamable HTTP, authenticated with a bearer token, with a `?token=`
 query fallback for clients that cannot send custom headers. SSE is disabled deliberately;
 see the next section.
+
+**Mobile capture splits by platform**, and the split is not symmetric.
+[app/manifest.ts](app/manifest.ts) declares `share_target` as `method: GET` with `title`,
+`text`, and `url`. Android's Chrome implements the Web Share Target API, so installing the
+PWA puts the app in the system share sheet directly. WebKit does not implement it, so on
+iOS the installed app never appears there. The route survives that gap by being an ordinary
+GET: `/share?text=<url>` captures from anything that can open a URL, which is what makes a
+one-action iOS Shortcut a complete substitute. [app/share/page.tsx](app/share/page.tsx)
+prefers an explicit `url` param, then a URL found inside `text`, then the raw text, because
+Android frequently puts the shared link in `text`.
+
+Files are the honest limitation. The manifest declares no `files` param, so no phone can
+share a PDF or photo into the app from the system share sheet. Those go through the attach
+control in the capture box, which is a plain file input and works in any mobile browser.
+Supporting shared files needs Share Target Level 2 (`method: POST`,
+`enctype: multipart/form-data`, a `files` entry) and a `/share` route that accepts a form
+POST. Android only, since iOS has no share-target support to extend.
 
 ---
 
@@ -236,7 +253,7 @@ personal scale that trade is worth it; for a multi-user product it would not be.
 **Auth** is a single password gate. `APP_PASSWORD` set turns it on; unset turns it off for
 local development. The proxy exempts `/api/cron/*` and `/api/mcp`, which authenticate
 themselves with their own tokens, and preserves the intended destination across the login
-round trip so an Android share still lands on `/share`.
+round trip so a shared link still lands on `/share`.
 
 **Two database drivers, one codebase** ([lib/db/index.ts](lib/db/index.ts)): a Neon URL
 selects the serverless HTTP driver, anything else uses `node-postgres`. The Neon HTTP driver

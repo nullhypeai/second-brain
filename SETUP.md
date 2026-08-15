@@ -304,10 +304,66 @@ screenshots become searchable by meaning.
 
 ### Phone capture
 
-The app is an installable PWA with a share target. On Android: open it in Chrome, then
-⋮ → *Add to Home screen*. After that, sharing any link or text from any app offers Second
-Brain as a destination and captures it in one tap. This needs the app deployed to an HTTPS
-URL; it does not work against `localhost`.
+**Which phone are you setting up, Android or iOS?** The two paths are genuinely different,
+because iOS does not implement the Web Share Target API. Follow only the section that
+matches.
+
+> **Agents:** ask the user which phone they have before continuing, and follow only that
+> path. Do not walk them through both.
+
+Either path needs the app deployed to an HTTPS URL (Step 9 below). Neither works against
+`localhost`.
+
+#### Android
+
+1. Open your deployed URL in Chrome.
+2. Tap ⋮ → **Add to Home screen**. That installs the PWA.
+3. Share any link or text from any app. Second Brain appears in the system share sheet as a
+   destination and captures in one tap.
+
+**Verify:** share a link from Chrome or YouTube into the app. It should open briefly, show
+"Saving to your brain", and land back on the item list with the link captured.
+
+#### iOS (iPhone, iPad)
+
+Safari installs the app but **cannot** register it in the share sheet, because WebKit does
+not implement the Web Share Target API. An iOS Shortcut gives you the same one-tap capture,
+since `/share` is a plain GET route.
+
+1. **Install the app.** Open your deployed URL in Safari, tap the Share button, then
+   **Add to Home Screen**. It runs standalone like a native app.
+2. **Create the capture Shortcut.** Open the Shortcuts app and make a new shortcut:
+   - In the shortcut's details (ⓘ), turn on **Show in Share Sheet** and set the accepted
+     input types to **Text** and **URLs**.
+   - Add a **URL Encode** action, with *Shortcut Input* as its input.
+   - Add a **Text** action containing `https://<your-app>/share?text=` followed by the
+     encoded result from the previous step.
+   - Add an **Open URLs** action pointing at that text.
+   - Name it something short, like *Save to Brain*. The name is what you will see in the
+     share sheet.
+3. **Use it.** Share a link or text from any app, pick your shortcut, and the capture page
+   opens and saves.
+
+Action names shift a little between iOS versions. The shape is always the same: take the
+input, URL-encode it, append it to `/share?text=`, open the result.
+
+**Verify:** share a link from Safari through the shortcut. It should open the app and land
+on the item list with the link captured.
+
+**If `APP_PASSWORD` is set**, the first capture redirects to the login page and then
+continues to the saved item, because the proxy preserves the destination across login. iOS
+may also keep separate storage for the home-screen app and Safari, so expect to log in once
+in each.
+
+#### Files and photos, both platforms
+
+The share target handles **text and links only**. Sharing a PDF or a photo from the system
+share sheet is not supported on either platform: the manifest declares `method: GET` with
+`title`, `text`, and `url` params and no `files` entry.
+
+To capture a document or photo from your phone, open the app and use the attach control on
+the capture box. That opens the normal file and photo picker and works in any mobile
+browser, on both platforms.
 
 ---
 

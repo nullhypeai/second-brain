@@ -26,7 +26,7 @@ Unlike a notes app, it reads what you save: an LLM-maintained wiki layer folds e
 - **Auth**: password gate via `proxy.ts` and `APP_PASSWORD`. Auth is off when `APP_PASSWORD` is unset (local dev) and on when it's set (production).
 - **File-back**: chat answers that synthesize something new across sources are filed back as `from-chat` notes and folded into the wiki, closing the second half of the Karpathy loop.
 - **Lint**: a health-check pass over wiki pages (stale, contradictory, or bloated pages get revised; orphaned ones are deleted). Runs with the weekly cron and on demand from the Wiki page.
-- **Android capture**: the app is an installable PWA with a share target. Install from Chrome (⋮ → Add to Home screen), then share any link or text from any app to capture it in one tap.
+- **Mobile capture**: capture from your phone without opening the app first. On **Android**, ⋮ → Add to Home screen installs a PWA that registers in the system share sheet, so any link or text shares straight in. On **iOS**, Safari installs the app but WebKit has no Web Share Target support, so a one-action iOS Shortcut pointed at `/share?text=` gives you the same one tap. Both handle text and links; files and photos go through the attach control inside the app. [SETUP.md](SETUP.md) has both recipes.
 - **MCP server** (`/api/mcp`): the brain works from any AI conversation. Three tools: `search_brain` (semantic search over items and wiki), `ask_brain` (RAG answer with the same file-back loop as chat), and `save_to_brain` (full capture pipeline, including URL enrichment, embedding, and wiki fold). Secured by `MCP_TOKEN` bearer auth, which falls open only when the whole app is unauthenticated locally. Connect from Claude Code: `claude mcp add --transport http second-brain https://<your-app>/api/mcp --header "Authorization: Bearer <MCP_TOKEN>"`. From claude.ai: Settings → Connectors → Add custom connector → `https://<your-app>/api/mcp?token=<MCP_TOKEN>` (query-param fallback for clients that can't send headers).
 
 ## Quick start
@@ -71,9 +71,10 @@ Data lifecycle (trigger: ~500+ items, or when search first surfaces something st
 Features:
 
 - **Non-blocking link enrichment.** Save the raw link immediately and enrich (fetch, Haiku, embedding) in `after()`. Do the Android share path first, since it is fire-and-forget and a pure win; desktop capture only if link saves still feel slow after the sin1 region fix. Known wrinkle: the item shows as a bare URL until enrichment lands, and the list doesn't auto-refresh.
+- **Share files from the phone share sheet.** The share target is `method: GET` with text params, so a PDF or photo cannot be shared into the app; those go through the attach control instead. Share Target Level 2 (`method: POST`, `enctype: multipart/form-data`, a `files` param) plus a `/share` route accepting a form POST would fix it. Android only, since iOS implements no share target at all.
 - PDF text extraction for uploaded documents
 - Video-file understanding via Gemini through the AI Gateway, once video files become a real input (YouTube is already covered by transcripts)
 - Backlinks and related-items surfacing on each item
 - Browser extension for desktop one-tap capture
 
-Done: capture/enrich/embed pipeline, YouTube transcripts, long-content map-reduce, image understanding, wiki layer (fold, weekly digest, lint), RAG chat with file-back, PWA share target, MCP server (2026-07-08), recency-weighted search ranking (2026-07-11).
+Done: capture/enrich/embed pipeline, YouTube transcripts, long-content map-reduce, image understanding, wiki layer (fold, weekly digest, lint), RAG chat with file-back, share-target capture (Android native, iOS via Shortcut), MCP server (2026-07-08), recency-weighted search ranking (2026-07-11).
