@@ -1,4 +1,5 @@
 import { generateObject, generateText } from "ai";
+import { PROSE_STYLE } from "@/lib/ai/style";
 import { z } from "zod";
 import { aiAvailable, ENRICH_MODEL } from "./models";
 
@@ -147,6 +148,7 @@ export async function enrichImage(
     const { object } = await generateObject({
       model: ENRICH_MODEL,
       schema: imageEnrichment,
+      system: PROSE_STYLE,
       messages: [
         {
           role: "user",
@@ -239,6 +241,7 @@ export async function enrichLink(url: string): Promise<{
     const { object } = await generateObject({
       model: ENRICH_MODEL,
       schema: linkEnrichment,
+      system: PROSE_STYLE,
       prompt: isTranscript
         ? `Summarize this video for a personal knowledge base, based on its transcript${isLong ? " (condensed into per-part notes covering the full runtime)" : ""}. Capture the key ideas and takeaways, not the phrasing.\n\nURL: ${url}\nVideo title: ${pageTitle ?? "unknown"}\n\n${isLong ? "Per-part notes" : "Transcript"}:\n${material}`
         : `Summarize this saved web page for a personal knowledge base${isLong ? " (condensed into per-part notes covering the full text)" : ""}.\n\nURL: ${url}\nPage title: ${pageTitle ?? "unknown"}\n\n${isLong ? "Per-part notes" : "Page text"}:\n${material}`,

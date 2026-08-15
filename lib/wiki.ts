@@ -1,5 +1,6 @@
 import { and, asc, cosineDistance, desc, eq, gte, inArray, isNotNull, lt, sql } from "drizzle-orm";
 import { generateObject, generateText } from "ai";
+import { PROSE_STYLE } from "@/lib/ai/style";
 import { z } from "zod";
 import { db } from "@/lib/db";
 import { assertBrainScope } from "@/lib/db/scope";
@@ -75,6 +76,7 @@ export async function updateWikiForItem(itemId: string) {
     const { object } = await generateObject({
       model: ENRICH_MODEL,
       schema: wikiDecision,
+      system: PROSE_STYLE,
       prompt: `You maintain a personal knowledge wiki. The wiki holds concise topic pages synthesized from items the user saves (notes, links, documents, tasks). A new item just arrived.
 
 New item:
@@ -167,6 +169,7 @@ export async function lintWiki(limit = 5): Promise<string[]> {
       const { object } = await generateObject({
         model: ENRICH_MODEL,
         schema: lintDecision,
+        system: PROSE_STYLE,
         prompt: `You are linting one page of a personal knowledge wiki. Check it against its current source items for staleness, contradictions, bloat, and orphanhood.
 
 Page "${page.title}" (last updated ${page.updatedAt.toISOString().slice(0, 10)}):
@@ -252,6 +255,7 @@ export async function generateWeeklyDigest(): Promise<Page | null> {
 
   const { text } = await generateText({
     model: CHAT_MODEL,
+    system: PROSE_STYLE,
     prompt: `Write this week's digest for the user's second brain, in markdown. Be specific and concise. Synthesize rather than list. Surface themes across what they saved, call out the most interesting connections (especially to older items they may have forgotten), and end with anything that looks unfinished.
 
 Items saved this week (${recent.length}):

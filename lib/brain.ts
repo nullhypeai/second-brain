@@ -1,4 +1,5 @@
 import { generateObject } from "ai";
+import { PROSE_STYLE } from "@/lib/ai/style";
 import { z } from "zod";
 import { db } from "@/lib/db";
 import { assertBrainScope } from "@/lib/db/scope";
@@ -99,6 +100,7 @@ export async function fileAnswerBack(question: string, answer: string) {
     const { object } = await generateObject({
       model: ENRICH_MODEL,
       schema: fileBackDecision,
+      system: PROSE_STYLE,
       prompt: `A personal knowledge assistant just answered a question using the user's saved items. Decide whether the answer is worth filing back into the knowledge base as a note.
 
 Save ONLY if the answer produced durable synthesis: a connection between items, a conclusion drawn across sources, or a distilled overview. Do NOT save simple lookups, restatements of a single item, or answers that mostly came from general knowledge.
