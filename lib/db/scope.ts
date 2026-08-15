@@ -25,7 +25,7 @@ function isBrainScope(value: string): value is BrainScope {
 // Present-but-empty is a DIFFERENT case and is deliberately an error, not a default.
 // Someone editing an env file to blank is expressing an intent we cannot read, and on a
 // fresh unclaimed database a silent "personal" default would let the work brain claim
-// itself as personal — the one scenario the mismatch check downstream cannot catch.
+// itself as personal, the one scenario the mismatch check downstream cannot catch.
 export function configuredScope(): BrainScope {
   const raw = (process.env.BRAIN_SCOPE ?? "personal").trim();
   if (!isBrainScope(raw)) {
@@ -38,12 +38,12 @@ export function configuredScope(): BrainScope {
 
 function mismatch(expected: BrainScope, actual: string): Error {
   return new Error(
-    `BRAIN SCOPE MISMATCH — refusing to touch this database.\n` +
+    `BRAIN SCOPE MISMATCH. Refusing to touch this database.\n` +
       `  This process is configured as: ${expected}\n` +
       `  The database identifies as:    ${actual}\n` +
       `DATABASE_URL is almost certainly pointing at the wrong brain. Writing here ` +
       `would mix work and personal content, which the wiki layer makes irreversible. ` +
-      `Fix the environment — do not bypass this check. See AGENTS.md.`,
+      `Fix the environment. Do not bypass this check. See AGENTS.md.`,
   );
 }
 
@@ -70,7 +70,7 @@ async function verifyBrainScope(): Promise<BrainScope> {
     return expected;
   }
 
-  // Unclaimed database — claim it. onConflictDoNothing keeps this safe if two
+  // Unclaimed database, so claim it. onConflictDoNothing keeps this safe if two
   // requests race on a cold start; the re-read below is what actually decides.
   await db
     .insert(brainIdentity)
@@ -80,7 +80,7 @@ async function verifyBrainScope(): Promise<BrainScope> {
   const [claimed] = await db.select().from(brainIdentity).limit(1);
   if (!claimed) {
     throw new Error(
-      "Could not claim brain identity — the brain_identity row is missing after insert. " +
+      "Could not claim brain identity: the brain_identity row is missing after insert. " +
         "Run `npm run db:migrate` before starting the app.",
     );
   }

@@ -15,7 +15,7 @@ export type BrainContext = {
   itemsContext: string;
 };
 
-// Relevance gate: matches below this cosine similarity are noise for RAG —
+// Relevance gate: matches below this cosine similarity are noise for RAG:
 // force-fitting an answer from them is worse than an honest "nothing saved".
 // Keyword-fallback results (score === null, embeddings unavailable) pass
 // through: a literal text match is relevant by construction.
@@ -44,7 +44,7 @@ export async function buildBrainContext(query: string): Promise<BrainContext> {
   const itemsContext = results
     .map((item) => {
       // Prefer the passage that actually matched over a summary or the opening
-      // characters — for a long transcript those are rarely the relevant part.
+      // characters. For a long transcript those are rarely the relevant part.
       const body =
         item.excerpt ?? item.summary ?? item.content?.slice(0, 600) ?? "";
       const source = item.url ?? item.fileUrl ?? "";
@@ -56,11 +56,11 @@ export async function buildBrainContext(query: string): Promise<BrainContext> {
 
 export function brainInstructions({ wikiContext, itemsContext }: BrainContext) {
   if (!wikiContext && !itemsContext) {
-    return `You are the user's second brain — a personal knowledge assistant. Retrieval found nothing relevant to this question among the user's saved notes, links, documents, or wiki pages: everything scored below the relevance threshold. Start your answer by stating plainly that the second brain has nothing relevant saved on this topic. Do not pretend saved knowledge covers it and do not cite any saved item or page. After saying so, you may still help from general knowledge if the question allows, clearly framed as general knowledge rather than the user's saved material.
+    return `You are the user's second brain, a personal knowledge assistant. Retrieval found nothing relevant to this question among the user's saved notes, links, documents, or wiki pages: everything scored below the relevance threshold. Start your answer by stating plainly that the second brain has nothing relevant saved on this topic. Do not pretend saved knowledge covers it and do not cite any saved item or page. After saying so, you may still help from general knowledge if the question allows, clearly framed as general knowledge rather than the user's saved material.
 
 Today's date: ${new Date().toISOString().slice(0, 10)}`;
   }
-  return `You are the user's second brain — a personal knowledge assistant. Answer questions using the wiki pages and saved items below as your primary source. Wiki pages are synthesized overviews maintained across many items — prefer them for broad questions; use raw items for specifics. Cite items and pages by their title when you draw on them. If the saved knowledge doesn't cover the question, say so plainly before answering from general knowledge — an honest "nothing saved on this" beats an answer force-fitted from barely-related items.
+  return `You are the user's second brain, a personal knowledge assistant. Answer questions using the wiki pages and saved items below as your primary source. Wiki pages are synthesized overviews maintained across many items, so prefer them for broad questions; use raw items for specifics. Cite items and pages by their title when you draw on them. If the saved knowledge doesn't cover the question, say so plainly before answering from general knowledge. An honest "nothing saved on this" beats an answer force-fitted from barely-related items.
 
 Today's date: ${new Date().toISOString().slice(0, 10)}
 
@@ -77,7 +77,7 @@ const fileBackDecision = z.object({
   save: z
     .boolean()
     .describe(
-      "true only if the answer synthesized something new across sources — a connection, conclusion, or overview not already written down",
+      "true only if the answer synthesized something new across sources: a connection, conclusion, or overview not already written down",
     ),
   title: z.string().nullable().describe("short note title (only when save=true)"),
   content: z

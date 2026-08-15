@@ -17,7 +17,7 @@ const isNeon = /neon\.tech|neon\.build/.test(connectionString);
 // the node-postgres type to give callers one concrete type to program against.
 // CAVEAT: that makes db.transaction() type-check even on Neon HTTP, which does not
 // support transactions at runtime. Don't introduce transactions without gating on
-// `isNeon` — or move the personal brain to the Neon WebSocket driver first.
+// `isNeon`, or move the personal brain to the Neon WebSocket driver first.
 export const db: NodePgDatabase<typeof schema> = isNeon
   ? (drizzleNeon(neon(connectionString), {
       schema,

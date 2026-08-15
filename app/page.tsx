@@ -53,7 +53,7 @@ export default async function Home({
         ))}
         {q && (
           <span className="ml-2 text-xs text-neutral-400">
-            results for “{q}” —{" "}
+            results for “{q}”.{" "}
             <Link href="/" className="underline">
               clear
             </Link>
@@ -65,7 +65,7 @@ export default async function Home({
         {results.length === 0 ? (
           <p className="py-12 text-center text-sm text-neutral-400">
             {q
-              ? "Nothing found. Try different words — search is semantic."
+              ? "Nothing found. Search is semantic, so try different words."
               : "Your brain is empty. Capture your first thought above."}
           </p>
         ) : (

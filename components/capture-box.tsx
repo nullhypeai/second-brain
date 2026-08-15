@@ -77,7 +77,7 @@ export function CaptureBox() {
           ))}
           {isUrl && (
             <span className="rounded-full bg-sky-100 px-3 py-1 text-xs text-sky-700 dark:bg-sky-950 dark:text-sky-300">
-              link — will be summarized
+              link, will be summarized
             </span>
           )}
         </div>

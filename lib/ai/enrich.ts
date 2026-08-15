@@ -60,7 +60,7 @@ function decodeEntities(text: string) {
 }
 
 // Pull the video title + caption transcript via YouTube's InnerTube player API
-// (Android client — its caption URLs don't require a proof-of-origin token,
+// (Android client, its caption URLs don't require a proof-of-origin token,
 // unlike the web watch page's). No API key needed. Throws when unavailable so
 // the caller can fall back to normal page enrichment.
 async function fetchYouTubeTranscript(videoId: string) {
@@ -136,7 +136,7 @@ const MAX_VISION_BYTES = 4.5 * 1024 * 1024;
 
 // Describe an uploaded image (screenshot, photo, diagram) and transcribe its
 // text so it becomes semantically searchable. Returns null when AI is
-// unconfigured, the image is too large, or the call fails — upload proceeds.
+// unconfigured, the image is too large, or the call fails, and upload proceeds regardless.
 export async function enrichImage(
   data: ArrayBuffer,
   mediaType: string,

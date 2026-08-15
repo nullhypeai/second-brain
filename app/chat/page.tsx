@@ -19,7 +19,7 @@ export default function ChatPage() {
           <div className="py-16 text-center text-sm text-neutral-400">
             <BrainMark size={32} className="mx-auto" />
             <p className="mt-2">
-              Ask your second brain anything — it answers from your saved
+              Ask your second brain anything. It answers from your saved
               notes, links, documents, and tasks.
             </p>
           </div>

@@ -3,8 +3,8 @@ import { brand } from "@/lib/brand";
 
 // Generated app icon, tinted per instance. Two brains installed as PWAs previously
 // showed the same artwork in the launcher and the Android share sheet, which is where a
-// mis-share would actually happen. Drawn with plain boxes — no text and no font
-// loading — so it renders identically everywhere, including self-hosted.
+// mis-share would actually happen. Drawn with plain boxes, no text and no font
+// loading, so it renders identically everywhere, including self-hosted.
 // The `.png` suffix is load-bearing, not decoration: proxy.ts exempts paths ending in
 // .png/.svg/.webmanifest from the auth gate. Without it these icons redirect to /login,
 // and a PWA install silently ends up with no artwork. The personal brain never hit this

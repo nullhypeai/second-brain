@@ -2,7 +2,7 @@ import type { MetadataRoute } from "next";
 import { brand } from "@/lib/brand";
 
 // Generated per instance rather than served as a static file. Installing both brains as
-// PWAs previously produced two launchers named "Second Brain" with identical icons —
+// PWAs previously produced two launchers named "Second Brain" with identical icons,
 // and, worse, two identical entries in the Android share sheet. Sharing a work
 // transcript into the personal brain is the misroute the BRAIN_SCOPE guard cannot catch,
 // because that app is correctly configured; it just received the wrong content.
@@ -15,7 +15,7 @@ export default function manifest(): MetadataRoute.Manifest {
     description,
     start_url: "/",
     // Distinct install identity per instance, so Android treats them as two apps
-    // rather than one updating the other. Keyed on the brand slug, not BRAIN_SCOPE —
+    // rather than one updating the other. Keyed on the brand slug, not BRAIN_SCOPE:
     // the manifest is served publicly and must not name the instance's purpose.
     id: `/?brain=${slug}`,
     display: "standalone",

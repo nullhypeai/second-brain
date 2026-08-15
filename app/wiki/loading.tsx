@@ -19,7 +19,7 @@ export default function WikiLoading() {
         <div>
           <h1 className="text-lg font-semibold">Wiki</h1>
           <p className="mt-1 text-sm text-neutral-500">
-            Pages your brain maintains for itself — synthesized from what you
+            Pages your brain maintains for itself, synthesized from what you
             save.
           </p>
         </div>

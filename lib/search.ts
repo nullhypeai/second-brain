@@ -3,13 +3,13 @@ import { db } from "@/lib/db";
 import { chunks, items, pages, type Item, type ItemType, type Page } from "@/lib/db/schema";
 import { embedText } from "@/lib/ai/embedding";
 
-// `excerpt` is the best-matching chunk for long items — the passage that actually
+// `excerpt` is the best-matching chunk for long items, the passage that actually
 // matched, rather than the first 600 characters of a 60k transcript. Null for short
 // items, which have no chunks.
 export type SearchResult = Item & { score: number | null; excerpt: string | null };
 
 // Recency boost: ranking = similarity + WEIGHT * exp(-age / TIME_CONSTANT).
-// Gentle by design — at most +0.05 for a brand-new item (enough to win
+// Gentle by design, at most +0.05 for a brand-new item (enough to win
 // near-ties over stale near-duplicates), ~+0.02 at 90 days, negligible
 // after a year. Evergreen items still win on genuine relevance.
 const RECENCY_WEIGHT = 0.05;
@@ -34,7 +34,7 @@ export async function searchItems(
     // which is what lets pgvector use the HNSW indexes. An earlier version scored chunks
     // with correlated subqueries and ranked with the recency term inline; both defeated
     // the indexes and made the query O(items x chunks). Recency is applied below instead,
-    // over the candidate set — it only ever breaks near-ties, so re-ranking a wide
+    // over the candidate set. It only ever breaks near-ties, so re-ranking a wide
     // candidate window is equivalent in practice and vastly cheaper.
     const candidates = Math.max(limit * 3, 30);
     const itemSimilarity = sql<number>`1 - (${cosineDistance(items.embedding, embedding)})`;

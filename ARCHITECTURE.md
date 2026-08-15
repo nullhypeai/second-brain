@@ -10,8 +10,8 @@ the code, see [AGENTS.md](AGENTS.md).
 ## The idea
 
 Most note apps are write-only. You capture diligently, the pile grows, and retrieval decays
-until the app is a graveyard with good search. The bottleneck was never storage — it was
-that nothing ever *read* what you saved and did anything with it.
+until the app is a graveyard with good search. Storage was never the bottleneck. The problem
+is that nothing ever *reads* what you saved and does anything with it.
 
 This is an implementation of Andrej Karpathy's
 [LLM-wiki pattern](https://gist.github.com/karpathy/442a6bf555914893e9891c11519de94f), which
@@ -25,9 +25,9 @@ The consequence is that the knowledge base gets *better* as it grows rather than
 because there is a layer whose whole job is to keep re-reading the raw material and
 rewriting the summary of it. Retrieval hits the synthesis first and the raw sources second.
 
-The loop closes when you use it: a chat answer that synthesizes something genuinely new
-across your sources is filed back as a new item, and folded into the wiki like any other
-capture. Thinking with the brain adds to the brain.
+The loop closes when you use it: a chat answer that synthesizes something new across your
+sources is filed back as a new item, then folded into the wiki like any other capture.
+Thinking with the brain adds to the brain.
 
 ---
 
@@ -36,8 +36,8 @@ capture. Thinking with the brain adds to the brain.
 <img src="docs/architecture-loop.svg" alt="Captures become immutable items; items are folded into synthesized wiki pages; retrieval reads both behind a relevance gate; answers that synthesize something new are filed back as new items." width="900" />
 
 The brass arrow is the part that makes it a brain rather than a database: thinking with what
-you saved adds to what you saved. The dashed path matters nearly as much — when nothing
-clears the relevance gate, the honest answer is that nothing is saved.
+you saved adds to what you saved. The dashed path matters nearly as much. When nothing clears
+the relevance gate, the honest answer is that nothing is saved.
 
 <details>
 <summary>Same diagram as Mermaid</summary>
@@ -70,15 +70,15 @@ Four tables, one Postgres database ([lib/db/schema.ts](lib/db/schema.ts)).
 | `pages` | The wiki. `slug`, `kind` (topic/digest), title, content, `source_ids[]`, embedding, `linted_at`. |
 | `brain_identity` | Single row. Records which brain this database belongs to. See *Instance isolation*. |
 
-Every vector column carries an HNSW index with `vector_cosine_ops`. One database holds both
-the records and the vectors — there is no separate vector store to keep in sync, which for a
-personal-scale corpus is a feature, not a compromise.
+Every vector column carries an HNSW index with `vector_cosine_ops`. One database holds the
+records and the vectors together, so there is no separate vector store to keep in sync. At
+personal scale that simplifies operations without costing anything in retrieval quality.
 
 ### Why chunks exist
 
 A single embedding over a 60k-character transcript averages out to noise, and the embedding
 call truncates at 8k characters anyway. Measured on a 64k-char item: the item vector alone
-scored **0.266** against a query its own text directly answered — below the 0.30 relevance
+scored **0.266** against a query its own text directly answered, below the 0.30 relevance
 gate, so the item was being dropped from retrieval entirely. With chunk-level embeddings,
 best-of-item-or-chunk scored **0.500** and ranked first.
 
@@ -104,7 +104,7 @@ One input box classifies what you gave it:
   Falls back to page-description enrichment when captions are unavailable.
 - **File** → document. Text files are extracted and indexed. Images up to 4.5MB go through
   Haiku vision: the description becomes the summary and OCR'd text becomes the content, so
-  a screenshot is findable by what it depicts, not just its filename.
+  a screenshot is findable by what it depicts rather than by its filename.
 
 **Long content** (>18k chars) is map-reduced: 14k-char chunks, capped at 12, summarized in
 parallel by Haiku, then synthesized into one summary. A three-hour podcast gets a summary
@@ -117,7 +117,7 @@ response.
 
 ## Retrieval
 
-Three consumers — the search box, chat, and MCP — over one pipeline
+Three consumers (the search box, chat, and MCP) share one pipeline
 ([lib/search.ts](lib/search.ts), [lib/brain.ts](lib/brain.ts)).
 
 **Ranking.** Cosine similarity over pgvector, plus a deliberately gentle recency boost:
@@ -126,28 +126,28 @@ Three consumers — the search box, chat, and MCP — over one pipeline
 score = similarity + 0.05 × exp(−age / 90 days)
 ```
 
-At most +0.05 for a brand-new item, ~+0.02 at 90 days, negligible after a year. Enough to
-break near-ties in favour of the fresher of two near-duplicates; not enough to let recency
-beat relevance. The displayed relevance number stays raw similarity.
+At most +0.05 for a brand-new item, about +0.02 at 90 days, negligible after a year. Enough
+to break near-ties in favour of the fresher of two near-duplicates, and too small to let
+recency beat relevance. The displayed relevance number stays raw similarity.
 
 The re-ranking happens in application code over `max(limit × 3, 30)` candidates rather than
 in SQL, because sorting by a computed expression in SQL makes the HNSW index unusable and
 degrades the query to a sequential scan.
 
-**Relevance gating.** Chat retrieval applies a floor: `MIN_SIMILARITY = 0.3` for items,
-`0.2` for wiki pages. When nothing clears it, the model is explicitly instructed to say the
-brain has nothing saved on the topic — and *not* to cite anything — before optionally
-helping from general knowledge, clearly labelled as such.
+**Relevance gating.** Chat retrieval applies a floor: `MIN_SIMILARITY = 0.3` for items and
+`0.2` for wiki pages. When nothing clears it, the model is instructed to say the brain has
+nothing saved on the topic, and to cite nothing, before optionally helping from general
+knowledge and labelling it as such.
 
-This is the single most important behavioural decision in the app. An ungated RAG system
-always retrieves *something*, and a helpful model will always find a way to connect it to
-your question. That produces answers that are confidently grounded in material that does not
-actually support them. A brain that admits it knows nothing about a topic is worth more than
-one that improvises — the whole value of the tool is that you can trust the citation.
+This is the most important behavioural decision in the app. An ungated RAG system always
+retrieves *something*, and a helpful model will always find a way to connect it to your
+question. That produces answers confidently grounded in material that does not support them.
+A brain that admits it knows nothing is worth more than one that improvises, because the
+whole value of the tool is that the citation can be trusted.
 
-**No keyword index?** Correct, by design at this scale. When AI is unconfigured, search
-falls back to `ILIKE` matching so the app still functions, but hybrid BM25 + vector search
-is not worth the complexity for a personal corpus.
+**No keyword index?** Correct, by design at this scale. When AI is unconfigured, search falls
+back to `ILIKE` matching so the app still functions, but hybrid BM25 and vector search is not
+worth the complexity for a personal corpus.
 
 ---
 
@@ -158,23 +158,23 @@ output.
 
 **Fold** (`updateWikiForItem`, on every capture). Find the most similar existing pages, then
 let the model decide: *update* an existing page with the new material, *create* a new topic
-page, or *skip* — not everything deserves a page, and forcing one for every capture is how
-you get a wiki full of stubs.
+page, or *skip*. Not everything deserves a page, and forcing one for every capture is how you
+get a wiki full of stubs.
 
 **Digest** (`generateWeeklyDigest`, Mondays 03:00 UTC via cron). Reviews the week's items,
 looks for connections into the older archive, and files a digest page back into the brain as
 a first-class page.
 
 **Lint** (`lintWiki(5)`, same cron). Rotates through pages by `linted_at`, oldest first, and
-checks a handful per run for staleness, contradiction, and bloat — revising what is fixable
+checks a handful per run for staleness, contradiction, and bloat, revising what is fixable
 and deleting pages whose sources are gone. Without this, synthesized pages accumulate
 contradictions silently, because nothing else ever re-reads them.
 
 ### The irreversibility this creates
 
-Folding *fuses* sources into new prose. It does not append or annotate — it rewrites the
-page as a single coherent piece. That is what makes the wiki valuable and also what makes
-mixing content from two different brains unrecoverable: once material from two sources is
+Folding *fuses* sources into new prose. It does not append or annotate; it rewrites the page
+as a single coherent piece. That is what makes the wiki valuable, and it is also what makes
+mixing content from two different brains unrecoverable. Once material from two sources is
 blended into one paragraph, no column, tag, or scope filter can separate it again. This is
 the reason for the isolation guard below.
 
@@ -187,24 +187,51 @@ the reason for the isolation guard below.
 | **Web** | `/`, `/chat`, `/wiki` | Capture, RAG chat, browsable synthesis |
 | **PWA share target** | `/share` | Installable on Android; share any link or text from any app to capture it in one tap |
 | **MCP server** | `/api/mcp` | `search_brain`, `ask_brain`, `save_to_brain` |
-| **Cron** | `/api/cron/digest` | Weekly digest + wiki lint |
+| **Cron** | `/api/cron/digest` | Weekly digest and wiki lint |
 
 The **MCP server** is what makes this more than a website. Registering it with an AI client
-means the brain is available inside any conversation: the assistant can search it before
-answering, and save to it without you leaving the chat. `ask_brain` runs the same
-file-back loop as the web chat, so synthesis produced in an external client still compounds
-back into the wiki.
+puts the brain inside any conversation: the assistant can search it before answering, and
+save to it without you leaving the chat. `ask_brain` runs the same file-back loop as the web
+chat, so synthesis produced in an external client still compounds back into the wiki.
 
-It is `mcp-handler` over streamable HTTP (SSE is disabled — it would require Redis),
-authenticated with a bearer token, with a `?token=` query fallback for clients that cannot
-send custom headers.
+It is `mcp-handler` over streamable HTTP, authenticated with a bearer token, with a `?token=`
+query fallback for clients that cannot send custom headers. SSE is disabled deliberately;
+see the next section.
 
 ---
 
 ## Runtime
 
-**Next.js 16 App Router**, TypeScript, Tailwind 4. Middleware lives in `proxy.ts` — Next 16
-renamed `middleware` to `proxy`.
+**Next.js 16 App Router**, TypeScript, Tailwind 4. Middleware lives in `proxy.ts`, which is
+what Next 16 renamed `middleware` to.
+
+### The server tier holds no state
+
+Every durable byte lives in Postgres (plus blob storage for uploaded files). No request
+leaves anything behind in the process that serves it. Four consequences, each of which is
+otherwise a separate mystery in this codebase:
+
+1. **No Redis.** The MCP server runs streamable HTTP with `disableSse: true`
+   ([app/api/[transport]/route.ts](app/api/[transport]/route.ts)). SSE would hold a session
+   across an open event stream, which `mcp-handler` backs with Redis. Disabling it removes
+   the dependency entirely.
+2. **No session store.** The auth cookie is `SHA-256("second-brain:" + APP_PASSWORD)`
+   ([lib/auth.ts](lib/auth.ts)), derived rather than issued, so any process can validate it
+   without a shared table.
+3. **Self-hosting is one process.** `npm run build && npm start` next to a Postgres is the
+   entire deployment. There is no queue, cache, or sidecar to supervise.
+4. **Instances differ by configuration alone.** Because nothing is coordinated in memory, a
+   second brain is the same code with a different `BRAIN_SCOPE`, database, and storage. See
+   *Instance isolation*.
+
+**What it costs.** Chat is stateless too: the client holds the conversation and re-sends the
+full `messages` array every turn ([app/api/chat/route.ts](app/api/chat/route.ts)), so a long
+thread is re-tokenized on each request and gets more expensive as it grows. Nothing persists
+conversations server-side either, so history does not follow you across devices. The only
+durable trace of a chat is what the file-back judge decides is worth saving. For single-user
+personal scale that trade is worth it; for a multi-user product it would not be.
+
+### Everything else
 
 **Auth** is a single password gate. `APP_PASSWORD` set turns it on; unset turns it off for
 local development. The proxy exempts `/api/cron/*` and `/api/mcp`, which authenticate
@@ -224,7 +251,7 @@ authenticated route rather than statically, because the proxy's matcher delibera
 static-looking paths and would leave them unprotected.
 
 **Models** ([lib/ai/models.ts](lib/ai/models.ts)), all through the Vercel AI Gateway as plain
-strings — no provider SDKs:
+strings, with no provider SDKs:
 
 | Role | Model |
 | --- | --- |
@@ -233,35 +260,34 @@ strings — no provider SDKs:
 | Embeddings | `openai/text-embedding-3-small` (1536 dims) |
 
 **Graceful degradation is a design rule.** Every enrichment and embedding call is wrapped so
-that capture never fails because a model is unavailable or unconfigured. You get a saved
-item with no summary rather than a lost thought. The one deliberate exception is the scope
-guard, which is placed *outside* those try/catch blocks precisely so it can never be
-swallowed.
+that capture never fails because a model is unavailable or unconfigured. You get a saved item
+with no summary instead of a lost thought. The one deliberate exception is the scope guard,
+placed *outside* those try/catch blocks precisely so it can never be swallowed.
 
 ---
 
 ## Instance isolation
 
-The codebase supports running several independent brains — for example a personal one and a
-separate one scoped to work — that must never share data. They differ by **configuration,
-not code**: same repository, different `BRAIN_SCOPE`, database, storage, and process.
+The codebase supports running several independent brains, for example a personal one and a
+separate one scoped to work, that must never share data. They differ by **configuration, not
+code**: same repository, different `BRAIN_SCOPE`, database, storage, and process.
 
 The guard ([lib/db/scope.ts](lib/db/scope.ts)) works like this: the database itself records
 which brain it is, in `brain_identity`, claimed on first boot. Every write path asserts that
 the running process agrees with that record. A mismatch throws and refuses to touch the
-database — it **fails closed**, and a mismatch means stop, not override.
+database. It **fails closed**, and a mismatch means stop rather than override.
 
 Two things make this stricter than it might look:
 
 1. **`BRAIN_SCOPE` must be set at build time**, not just runtime, because prerendered pages
    bake the header, title, and theme colour from [lib/brand.ts](lib/brand.ts). An instance
-   built without it renders the wrong identity while the database guard is working
-   correctly — the worst failure mode, since the UI is what tells you which brain you are
-   typing into.
+   built without it renders the wrong identity while the database guard is working correctly.
+   That is the worst failure mode, since the UI is what tells you which brain you are typing
+   into.
 2. **Cross-brain retrieval must never be wired into `buildBrainContext`.** `fileAnswerBack`
    writes chat synthesis back as an item and immediately folds it into the wiki, so a read
    from another brain would become a permanent, blended write. Federation belongs at the
-   client level — register both MCP endpoints and let a human pick the target.
+   client level: register both MCP endpoints and let a human pick the target.
 
 Full rules in [AGENTS.md](AGENTS.md).
 
@@ -271,8 +297,9 @@ Full rules in [AGENTS.md](AGENTS.md).
 
 Things that look missing and are not oversights:
 
-- **No hybrid keyword+vector search.** Not worth the complexity below a few thousand items.
-- **No multi-user support.** Single-user by design; auth is one password, not accounts.
+- **No hybrid keyword and vector search.** Not worth the complexity below a few thousand
+  items.
+- **No multi-user support.** Single-user by design; auth is one password rather than accounts.
 - **No archive tier, dedupe, or item-level lint yet.** All designed, all deferred until
   ~500+ items, because tuning lifecycle policy against a small corpus produces rules fitted
   to noise. The roadmap in [README.md](README.md) records the trigger conditions.
@@ -284,6 +311,6 @@ Things that look missing and are not oversights:
 
 ## Cost
 
-Personal use is typically cents per day. Embedding is nearly free. The recurring cost is
-wiki synthesis — one Haiku call per capture, plus the weekly digest and lint — and chat,
-which uses Sonnet. Everything except chat runs on Haiku for exactly this reason.
+Personal use is typically cents per day. Embedding is nearly free. The recurring cost is wiki
+synthesis (one Haiku call per capture, plus the weekly digest and lint) and chat, which uses
+Sonnet. Everything except chat runs on Haiku for exactly this reason.

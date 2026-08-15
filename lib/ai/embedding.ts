@@ -14,7 +14,7 @@ export async function embedText(text: string): Promise<number[] | null> {
   }
 }
 
-// Batch variant for chunk indexing — one request instead of N. Same graceful
+// Batch variant for chunk indexing, one request instead of N. Same graceful
 // degradation: null means "carry on without embeddings", never a thrown error.
 export async function embedTexts(
   values: string[],

@@ -80,7 +80,7 @@
     <text x="139" y="252" fill="#8A5E0E" font-weight="600">back as new items</text>
 
     <!-- title -->
-    <text x="25" y="30" font-family="system-ui, -apple-system, Segoe UI, sans-serif" font-size="13" font-weight="600" fill="#17171F">Second Brain — the compounding loop</text>
+    <text x="25" y="30" font-family="system-ui, -apple-system, Segoe UI, sans-serif" font-size="13" font-weight="600" fill="#17171F">Second Brain: the compounding loop</text>
     <text x="875" y="30" text-anchor="end" fill="#8B8B99">github.com/nullhypeai/second-brain</text>
   </g>
 </svg>

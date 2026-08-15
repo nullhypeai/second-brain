@@ -84,11 +84,11 @@ Candidate related pages:
 ${candidateBlock}
 
 Decide ONE action:
-- "update": the item clearly belongs to a candidate page. Return that page's slug and the FULL revised markdown — integrate the new information, keep what's still valid, stay under ~600 words.
+- "update": the item clearly belongs to a candidate page. Return that page's slug and the FULL revised markdown. Integrate the new information, keep what's still valid, stay under ~600 words.
 - "create": the item introduces a durable topic worth tracking and no candidate fits. Return a title and initial markdown for the new page.
 - "skip": the item is trivial, ephemeral, or a one-off task not worth a wiki page.
 
-Wiki page style: start with a one-paragraph overview, then short sections or bullets. Reference source items inline by their titles in **bold**. Cross-reference other wiki pages as [[Page Title]] where genuinely related. Be selective — a sparse, high-signal wiki beats an exhaustive one.`,
+Wiki page style: start with a one-paragraph overview, then short sections or bullets. Reference source items inline by their titles in **bold**. Cross-reference other wiki pages as [[Page Title]] where genuinely related. Be selective: a sparse, high-signal wiki beats an exhaustive one.`,
     });
 
     if (object.action === "skip") return;
@@ -173,7 +173,7 @@ Page "${page.title}" (last updated ${page.updatedAt.toISOString().slice(0, 10)})
 ${page.content}
 
 Current source items (${sources.length}):
-${sources.length ? sources.map((s) => itemDigestText(s, 400)).join("\n---\n") : "(none — all source items were deleted)"}
+${sources.length ? sources.map((s) => itemDigestText(s, 400)).join("\n---\n") : "(none: all source items were deleted)"}
 ${orphaned ? "\nNOTE: every source item behind this page has been deleted." : ""}
 
 Decide: "keep" if healthy; "revise" if it contradicts its sources, repeats itself, or exceeds ~600 words (return the full cleaned-up markdown); "delete" only if its sources are gone or it holds no durable knowledge.`,
@@ -252,7 +252,7 @@ export async function generateWeeklyDigest(): Promise<Page | null> {
 
   const { text } = await generateText({
     model: CHAT_MODEL,
-    prompt: `Write this week's digest for the user's second brain, in markdown. Be specific and concise — synthesize, don't list. Surface themes across what they saved, call out the most interesting connections (especially to older items they may have forgotten), and end with anything that looks unfinished.
+    prompt: `Write this week's digest for the user's second brain, in markdown. Be specific and concise. Synthesize rather than list. Surface themes across what they saved, call out the most interesting connections (especially to older items they may have forgotten), and end with anything that looks unfinished.
 
 Items saved this week (${recent.length}):
 ${recent.map((i) => itemDigestText(i, 300)).join("\n---\n")}
@@ -267,7 +267,7 @@ Structure: ## Themes, ## Connections worth revisiting, ## Loose ends. Under 400 
   });
 
   const dateSlug = new Date().toISOString().slice(0, 10);
-  const title = `Weekly digest — ${dateSlug}`;
+  const title = `Weekly digest: ${dateSlug}`;
   const embedding = await embedText(embeddingInput([title, text]));
   const [page] = await db
     .insert(pages)

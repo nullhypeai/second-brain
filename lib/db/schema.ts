@@ -12,7 +12,7 @@ import {
 } from "drizzle-orm/pg-core";
 
 // Which brain this database belongs to. Claimed once, on first boot, and thereafter
-// checked against BRAIN_SCOPE on every write path — a mismatch means the app is pointed
+// checked against BRAIN_SCOPE on every write path. A mismatch means the app is pointed
 // at the wrong database and must not touch it. See lib/db/scope.ts and AGENTS.md.
 // Single-row by construction: the primary key is a constant.
 export const brainIdentity = pgTable("brain_identity", {

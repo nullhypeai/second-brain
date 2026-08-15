@@ -19,7 +19,7 @@ export default async function WikiPage() {
         <div>
           <h1 className="text-lg font-semibold">Wiki</h1>
           <p className="mt-1 text-sm text-neutral-500">
-            Pages your brain maintains for itself — synthesized from what you
+            Pages your brain maintains for itself, synthesized from what you
             save.
           </p>
         </div>
@@ -46,7 +46,7 @@ export default async function WikiPage() {
       <div className="mt-6 flex flex-col gap-3">
         {allPages.length === 0 ? (
           <p className="py-12 text-center text-sm text-neutral-400">
-            No wiki pages yet. They appear as you capture items — or generate a
+            No wiki pages yet. They appear as you capture items, or generate a
             digest to start.
           </p>
         ) : (

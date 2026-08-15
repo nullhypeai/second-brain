@@ -39,7 +39,7 @@ function formatDate(date: Date) {
 }
 
 // When two brains are registered as connectors in the same client, identically named
-// tools leave the model to guess which one to call — and a wrong guess on save_to_brain
+// tools leave the model to guess which one to call, and a wrong guess on save_to_brain
 // writes into the wrong brain, which the wiki fold makes irreversible. So non-personal
 // instances namespace their tools and state the boundary in every description.
 // "personal" keeps the original names so existing connectors don't break.
@@ -160,7 +160,7 @@ const handler = createMcpHandler(
       },
       async ({ text: input, kind }) => {
         const captured = await captureText(input, kind ?? "note");
-        if (!captured) return text("Nothing to save — the text was empty.");
+        if (!captured) return text("Nothing to save: the text was empty.");
         revalidatePath("/");
         return text(
           `Saved as ${captured.type}: "${captured.title}" (id ${captured.id}). It will be folded into the wiki shortly.`,
@@ -174,7 +174,7 @@ const handler = createMcpHandler(
       version: "1.0.0",
     },
     instructions: SCOPED
-      ? `"${BRAND.name}" is one of several separate knowledge bases the user keeps. Content must NEVER be copied between it and any other brain connected in this session — treat them as isolated. ${toolName("search_brain")} finds saved items, ${toolName("ask_brain")} answers questions from them, ${toolName("save_to_brain")} captures new notes, tasks, and links.`
+      ? `"${BRAND.name}" is one of several separate knowledge bases the user keeps. Content must NEVER be copied between it and any other brain connected in this session. Treat them as isolated. ${toolName("search_brain")} finds saved items, ${toolName("ask_brain")} answers questions from them, ${toolName("save_to_brain")} captures new notes, tasks, and links.`
       : "The user's personal knowledge base. search_brain finds saved items, ask_brain answers questions from them, save_to_brain captures new notes, tasks, and links.",
   },
   { basePath: "/api", maxDuration: 60, disableSse: true },
