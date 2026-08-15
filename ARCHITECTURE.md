@@ -33,6 +33,15 @@ capture. Thinking with the brain adds to the brain.
 
 ## The loop
 
+<img src="docs/architecture-loop.svg" alt="Captures become immutable items; items are folded into synthesized wiki pages; retrieval reads both behind a relevance gate; answers that synthesize something new are filed back as new items." width="900" />
+
+The brass arrow is the part that makes it a brain rather than a database: thinking with what
+you saved adds to what you saved. The dashed path matters nearly as much — when nothing
+clears the relevance gate, the honest answer is that nothing is saved.
+
+<details>
+<summary>Same diagram as Mermaid</summary>
+
 ```mermaid
 flowchart LR
     A[Capture<br/>note · link · doc · task] --> B[Enrich<br/>fetch · summarize · tag]
@@ -46,7 +55,7 @@ flowchart LR
     H -.->|answer synthesizes<br/>something new| A
 ```
 
-The dotted line is the part that makes it a brain rather than a database.
+</details>
 
 ---
 
