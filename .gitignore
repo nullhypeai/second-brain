@@ -36,7 +36,7 @@ yarn-error.log*
 !.env.example
 
 # Instance-specific notes: deployment hostnames, private context, operational detail.
-# This repository is public — see "The publication boundary" in AGENTS.md.
+# This repository is public. See "The publication boundary" in AGENTS.md.
 AGENTS.local.md
 *.local.md
 
